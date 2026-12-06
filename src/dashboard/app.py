@@ -685,6 +685,107 @@ def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
     return _estilo_base_plotly(fig, "Balanço Financeiro Estimado da Intervenção no SUS", height=320)
 
 
+def construir_tabela_comparacao_literatura() -> pd.DataFrame:
+    """Retorna tabela estruturada comparando benchmarks da literatura com achados da coorte Nexus."""
+    linhas = [
+        {
+            "Referência": "Wammes et al. (BMJ Open, 2018; doi:10.1136/bmjopen-2018-023113)",
+            "Foco da Evidência": "Concentração e persistência do Top 5%",
+            "Benchmark na Literatura": "Top 5% concentra ~55% do gasto; persistência de 24% a 48% em redes com APS",
+            "Achado na Coorte SUS (Nexus)": "Top 5% concentra 64,58% do gasto; persistência bienal de 7,17% em alta complexidade (SIA+SIH sem APS)",
+            "Leitura para Política Pública": "Recorte hospitalar amplifica picos agudos transitórios e exige prevenção fora do hospital.",
+        },
+        {
+            "Referência": "Finkelstein et al. (N Engl J Med, 2020; doi:10.1056/NEJMsa1906848)",
+            "Foco da Evidência": "Regressão à média em hotspotting",
+            "Benchmark na Literatura": "Queda de ~38 pp nas reinternações em ambos os braços do ensaio em Camden",
+            "Achado na Coorte SUS (Nexus)": "92,83% de regressão à média bienal no Top 5%; 59,70% do gasto futuro vem de novos entrantes",
+            "Leitura para Política Pública": "Gerir apenas listas históricas de alto custo desperdiça recursos; é preciso predição incidente.",
+        },
+        {
+            "Referência": "Oliveira GMM et al. (Arq Bras Cardiol, 2024; doi:10.36660/abc.20240079)",
+            "Foco da Evidência": "Carga cardiovascular no SIH/SUS",
+            "Benchmark na Literatura": "IC, IAM e AVC lideram internações e custos cardiovasculares no Brasil",
+            "Achado na Coorte SUS (Nexus)": "82,18% do gasto é hospitalar; I20-I25, I70-I79 e I50 lideram risco, agravado em UFs de baixo CEAF",
+            "Leitura para Política Pública": "UFs com maior gasto proporcional têm menor cobertura preventiva no CEAF.",
+        },
+        {
+            "Referência": "Naves et al. (Lancet Reg Health Am, 2024; doi:10.1016/j.lana.2024.100968)",
+            "Foco da Evidência": "Custo real da Dapagliflozina no SUS",
+            "Benchmark na Literatura": "Parâmetro econômico nacional de US$ 299,90/ano (~R$ 125/mês)",
+            "Achado na Coorte SUS (Nexus)": "Permite corrigir vl_apres = 0 do Grupo 1A no SIA (R$ 154,08M não faturados em 2024-2025)",
+            "Leitura para Política Pública": "Evita ilusão de custo zero ao avaliar incorporação farmacêutica centralizada.",
+        },
+        {
+            "Referência": "Castro et al. (Lancet, 2019), Massuda et al. (BMJ Glob Health, 2018) e Funcia (Ciênc Saúde Colet, 2019)",
+            "Foco da Evidência": "Restrição fiscal do SUS",
+            "Benchmark na Literatura": "Pressão orçamentária sob EC nº 95/2016 e LC nº 200/2023",
+            "Achado na Coorte SUS (Nexus)": "Redução de 10% nos entrantes incidentes projeta economia líquida de R$ 53,47M (equilíbrio R$ 54,03/mês em I20-I25)",
+            "Leitura para Política Pública": "Prevenção ambulatorial oportuna libera orçamento hospitalar sob teto fiscal.",
+        },
+    ]
+    return pd.DataFrame(linhas)
+
+
+def construir_grafico_benchmark_literatura() -> go.Figure:
+    """Cria grafico comparativo entre literatura internacional (Wammes et al., 2018) e coorte SUS Nexus CV."""
+    categorias = [
+        "Persistência no Top 5% (%)",
+        "Concentração de Gasto no Top 5% (%)",
+    ]
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                name="Literatura Internacional (Wammes et al., 2018)",
+                x=[36.0, 55.0],
+                y=categorias,
+                orientation="h",
+                marker_color="#64748B",
+                text=["36,0% (faixa 24% a 48% com APS)", "55,0%"],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=[
+                    "Ponto médio da faixa de 24% a 48% em redes com APS",
+                    "Concentração de referência no Top 5% com APS",
+                ],
+                hovertemplate="<b>%{fullData.name}</b><br>%{y}: %{x:.1f}%<br>%{customdata}<extra></extra>",
+            ),
+            go.Bar(
+                name="Coorte SUS Nexus CV (SIA+SIH)",
+                x=[7.2, 64.6],
+                y=categorias,
+                orientation="h",
+                marker_color="#1F4E79",
+                text=["7,2% (sem APS)", "64,6%"],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=[
+                    "Persistência bienal (7,17%) em alta complexidade (SIA+SIH sem APS)",
+                    "Concentração do gasto CV (64,58%) no Top 5%",
+                ],
+                hovertemplate="<b>%{fullData.name}</b><br>%{y}: %{x:.1f}%<br>%{customdata}<extra></extra>",
+            ),
+        ]
+    )
+    _estilo_base_plotly(
+        fig,
+        "Coorte SUS (Nexus CV) vs. Benchmark Internacional (Wammes et al., 2018)",
+        height=300,
+    )
+    fig.update_layout(
+        barmode="group",
+        margin=dict(t=65, b=40, l=20, r=30),
+    )
+    fig.update_xaxes(
+        range=[0, 82],
+        title_text="Percentual (%)",
+        showgrid=True,
+        gridcolor="rgba(128,128,128,0.18)",
+    )
+    fig.update_yaxes(showgrid=False, automargin=True)
+    return fig
+
+
 _ROTULOS_TERMOS = {
     "idade_10": "Idade (+10 anos)",
     "teve_hist_cm_antes_2022": "Histórico cardiometabólico antes de 2022",
@@ -1622,7 +1723,7 @@ def _carregar_metadados() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any
 
 
 def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
-    """Exibe 3 cartoes executivos e 4 abas tecnicas sem despejar JSON bruto."""
+    """Exibe 3 cartoes executivos e 5 abas tecnicas sem despejar JSON bruto."""
     st.subheader("5. Evidência Econométrica Ajustada (Entrega A)")
     if not resultados:
         st.info(
@@ -1648,12 +1749,13 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
     df_m3 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith("Subgrupo ")]
     df_sens = df_mod[df_mod["Modelo / Subgrupo"].str.startswith("Sensibilidade ")]
 
-    tab_spec, tab_m12, tab_m3, tab_sens = st.tabs(
+    tab_spec, tab_m12, tab_m3, tab_sens, tab_lit = st.tabs(
         [
             f"5.1 Especificação e Validação ({len(df_spec)})",
             f"5.2 Logit e Two-Part ({len(df_m1_m2)})",
             f"5.3 Subgrupos I20-I25 e I50 ({len(df_m3)})",
             f"5.4 Sensibilidades S1-S6 ({len(df_sens)})",
+            "5.5 Literatura e Benchmarks (5)",
         ]
     )
     with tab_spec:
@@ -1676,6 +1778,12 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
             "Sensibilidades obrigatórias S1-S6: custo por mês vivo, sobreviventes, rastreáveis 24-25, 14 grupos + diálise, IMC (MNAR), BIA e BPS."
         )
         st.dataframe(df_sens, use_container_width=True, hide_index=True, height=380)
+    with tab_lit:
+        st.caption(
+            "Comparação estruturada entre benchmarks internacionais e nacionais da literatura científica e os achados da coorte cardiovascular Nexus (SIA+SIH, 2022-2025)."
+        )
+        st.plotly_chart(construir_grafico_benchmark_literatura(), use_container_width=True)
+        st.dataframe(construir_tabela_comparacao_literatura(), use_container_width=True, hide_index=True)
 
 
 def _renderizar_glossario_e_limites(dicionario: dict[str, Any]) -> None:
@@ -1994,6 +2102,10 @@ def main() -> None:
             }
         )
         st.dataframe(df_traj_tab, use_container_width=True, hide_index=True)
+
+    st.info(
+        "Ancoragem na literatura: na coorte Nexus (alta complexidade SIA+SIH sem APS), o Top 5% concentra 64,6% do gasto e exibe 92,8% de regressão à média bienal (persistência de 7,2%), padrão mais agudo que o benchmark com APS de Wammes et al. (BMJ Open, 2018: ~55% de concentração e 24% a 48% de persistência) e alinhado ao hotspotting de Finkelstein et al. (N Engl J Med, 2020). Veja a síntese completa na aba 5.5 Literatura e Benchmarks."
+    )
 
     # --- Secao 3: Serie Anual e Comparacao Regional / Equidade / CEAF ---
     st.subheader("3. Evolução Anual (2022-2025), Disparidades Regionais, Equidade e CEAF")
