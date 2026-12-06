@@ -1,0 +1,52 @@
+# Ambientes e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Dados brutos, restritos (Precision Data) e intermediários pesados (nunca versionar microdados no Git/GitHub)
+dados/*.parquet
+dados/raw/*
+dados/processed/*
+*.parquet
+!dados/deploy/*.parquet
+!dados/raw/.gitkeep
+!dados/processed/.gitkeep
+!dados/deploy/.gitkeep
+*.dbc
+*.dbf
+*.csv
+*.tsv
+*.xlsx
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rds
+*.rda
+
+# Governança interna, agentes, estudos de apoio, auditorias e materiais de terceiros
+AGENTS.md
+docs/*
+!docs/entrega_a_evidencia_picot.pdf
+!docs/entrega_a_evidencia_picot.md
+!docs/entrega_b_narrativa_1_pagina.md
+reports/auditoria_*
+reports/*.mp3
+reports/poster/poster_conteudo.md
+reports/slides/guia_qa_banca.md
+notebooks/
+
+# Temporários do SO, R e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.Rhistory
+.RData
+.Rproj.user/

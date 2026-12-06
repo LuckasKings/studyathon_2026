@@ -1,0 +1,18 @@
+# Dependências essenciais do repositório oficial (Study-a-thon 2026)
+
+# Motor analítico colunar e manipulação numérica
+duckdb>=1.1.0
+pyarrow>=17.0.0
+pandas>=2.2.0
+numpy>=1.26.0
+
+# Modelagem estatística e inferência econométrica
+scipy>=1.13.0
+statsmodels>=0.14.0
+patsy>=0.5.6
+scikit-learn>=1.6.0
+
+# Dashboard interativo e geração de figuras científicas
+streamlit>=1.38.0
+plotly>=5.24.0
+matplotlib>=3.9.0

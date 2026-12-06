@@ -1,0 +1,64 @@
+{
+  "contrato": "Contrato 3: Schema do Cubo de Deploy (Study-a-thon 2026)",
+  "status": "PRODUCAO_FASE_2 (Coorte Real Nexus Cardiometabolico)",
+  "citacao_obrigatoria": "Oliveira JCB, Sarmento TTR, Rocha DMUP, et al. Pharmacoepidemiol Drug Saf. 2026;35(6):e70391. doi:10.1002/pds.70391",
+  "pergunta_picot_resumo": {
+    "P": "460.627 adultos (idade >= 18 anos) da coorte Nexus Cardiometabolico ativos no bienio de linha de base (2022 a 2023) e vivos ao final de 2023 (excluidos 6.348 obitos intra-hospitalares ocorridos ate 31/12/2023).",
+    "I": "Fatores clinicos, assistenciais (uso reativo de UPA, consulta com cardiologista, ecocardiograma), equidade (regiao/UF, raca/cor) e terapias cardioprotetoras no CEAF (sia_am: Dapagliflozina, Sacubitril/Valsartana, Atorvastatina, Clopidogrel) medidos estritamente em 2022 a 2023, avaliados de forma estratificada em I20-I25 e I50.",
+    "C": "Quatro trajetorias economicas longitudinais (Persistente_Top5, Incidente_Novo_Top5, Transitorio_Saiu, Estavel_Baixo_Custo) e uso vs. nao uso de terapia cardioprotetora no CEAF dentro dos subgrupos clinicos homogeneos.",
+    "O": "Transicao ou permanencia no Top 5% de gasto cardiovascular (I00-I99), gasto cardiovascular longitudinal em reais sob perspectiva do pagador SUS e mortalidade intra-hospitalar em 2024 a 2025.",
+    "T": "Bienal (2022-2023 linha de base vs. 2024-2025 seguimento prospectivo) e serie anual (2022 a 2025)."
+  },
+  "resumo_coorte_cubo": {
+    "n_celulas_cubo": 22163,
+    "n_geral_cv": 460627,
+    "n_isquemica": 146379,
+    "n_coracao_ic": 131623,
+    "n_ic_i50": 97836,
+    "n_obitos_cv_geral": 6858,
+    "soma_gasto_base_geral": 719022428.3597457,
+    "soma_gasto_out_geral": 921897846.3725548,
+    "n_linhas_quantis_exatos": 1267,
+    "n_linhas_curva_anual": 96,
+    "n_linhas_pareto_distribuicao": 720
+  },
+  "regra_anti_leakage": "Separacao temporal estrita por dt_atend: todas as covariaveis base_* foram construidas exclusivamente com eventos entre 2022-01-01 e 2023-12-31, e todos os desfechos out_* exclusivamente com eventos entre 2024-01-01 e 2025-12-31. Internacoes hospitalares (sih_sp) foram previamente deduplicadas por atendimento_id (media de 21,67 linhas por internacao), evitando inflacao de 37,8x no gasto e 35,2x nos obitos.",
+  "limitacoes_declaradas": [
+    "Ausencia da Atencao Primaria a Saude (APS / e-SUS / SISAB): a Nexus reune SIA de alta complexidade e SIH pareados, sem consultas de UBS ou Farmacia Popular.",
+    "Ausencia do Sistema de Informacoes sobre Mortalidade (SIM): morte captura exclusivamente obitos intra-hospitalares em internacoes pareadas; parte da queda de gasto no seguimento (10,46% sem registro no Top 5% basal vs. 3,41% nos 95% restantes) reflete obitos extra-hospitalares.",
+    "Concentracao geografica em Sao Paulo: Sao Paulo responde por 40,37% dos pacientes da base total (40,21% da coorte elegivel) e 34,61% do gasto SUS registrado.",
+    "Grupo 1A e 1B do CEAF com vl_apres = 0: dispensacoes de Dapagliflozina (100% zeradas), Atorvastatina e Clopidogrel contabilizam custo zero no faturamento ambulatorial por regra de compra centralizada do Ministerio da Saude, exigindo sensibilidade de valoracao pelo Banco de Precos em Saude (BPS).",
+    "Diagnostico secundario inutilizavel (cidsec): 100% nulo no SIA e 100% '0000' no SIH em 2022 a 2025; comorbidades basais derivadas longitudinalmente de cidpri e subsistemas especificos.",
+    "Atrito etario da heuristica Nexus (alpha = 40): reducao de 39,2% em idosos de 65+ anos na construcao do pareamento deterministico por CEP, data de nascimento e sexo, alem de exclusao de individuos sem CEP unico.",
+    "Subnotificacao e erro de codificacao de raca/cor: categoria NAO_DECLARADA e cerca de tres vezes mais frequente no Centro-Oeste, Norte e Nordeste do que no Sul e Sudeste, e a categoria AMARELA apresenta sobrerrepresentacao atipica em estados especificos.",
+    "Mecanismo MNAR em peso e altura: 100% dos registros antropometricos pertencem a usuarios de sia_am (CEAF) e 0% a nao usuarios, restringindo a analise de IMC a subcoorte sia_am."
+  ],
+  "dimensoes": {
+    "recorte_clinico": "Recorte clinico selecionado: Geral_CV (I00-I99), Isquemica_I20_I25 (I20-I25) ou Coracao_IC_I30_I52 (I30-I52 / I50).",
+    "tem_ic_i50": "Indicador (0/1) de registro de Insuficiencia Cardiaca (CID-10 I50) na linha de base ou seguimento.",
+    "trajetoria_cv": "Trajetoria economica Top 5% CV entre 2022-2023 e 2024-2025 (Persistente_Top5, Incidente_Novo_Top5, Transitorio_Saiu, Estavel_Baixo_Custo).",
+    "regiao_res": "Macrorregiao de residencia do paciente.",
+    "uf_res": "Unidade da Federacao de residencia do paciente.",
+    "faixa_etaria": "Faixa etaria no primeiro evento cardiometabolico (18-39, 40-59, 60-74, 75+).",
+    "sexo": "Sexo registrado (FEMININO, MASCULINO).",
+    "raca_cor": "Raca/cor registrada com categoria explicita NAO_DECLARADA.",
+    "base_ceaf_qualquer_cv": "Indicador (0/1) de dispensacao de ao menos uma terapia cardioprotetora no CEAF (Dapagliflozina, Sacubitril/Valsartana, Atorvastatina ou Clopidogrel) em 2022-2023.",
+    "base_upa_frequente_3p": "Indicador (0/1) de uso frequente de UPA/Pronto Atendimento (>= 3 atendimentos em 2022-2023)."
+  },
+  "metricas": {
+    "n_pacientes": "Numero de pacientes unicos no estrato (INT64).",
+    "n_obitos_cv_2425": "Obitos intra-hospitalares com causa principal CV (I00-I99) em 2024-2025 (INT64).",
+    "soma_gasto_base": "Soma do gasto especifico do recorte clinico em 2022-2023 (FLOAT64).",
+    "soma_gasto_out": "Soma do gasto especifico do recorte clinico em 2024-2025 (FLOAT64).",
+    "soma_gasto_base_cv": "Soma do gasto cardiovascular total (I00-I99) do subgrupo em 2022-2023 (FLOAT64).",
+    "soma_gasto_out_cv": "Soma do gasto cardiovascular total (I00-I99) do subgrupo em 2024-2025 (FLOAT64).",
+    "soma_gasto_sih_out": "Parcela hospitalar (sih_sp deduplicada por atendimento_id) do gasto CV em 2024-2025 (FLOAT64).",
+    "soma_gasto_sia_out": "Parcela ambulatorial (sia_*) do gasto CV em 2024-2025 (FLOAT64).",
+    "soma_meses_vivos": "Soma de meses vivos observados em 2024-2025 (censura em obito intra-hospitalar) (FLOAT64).",
+    "n_int_cv_2425": "Internacoes hospitalares unicas CV (I00-I99) em 2024-2025 (INT64).",
+    "n_diarias_uti_cv_2425": "Diarias de UTI em internacoes CV (I00-I99) em 2024-2025 (INT64).",
+    "p25_gasto_out": "Percentil 25 (Q1) do gasto de seguimento (2024-2025) na celula ou margem exata.",
+    "mediana_gasto_out": "Mediana (Q2) do gasto de seguimento (2024-2025) na celula ou margem exata.",
+    "p75_gasto_out": "Percentil 75 (Q3) do gasto de seguimento (2024-2025) na celula ou margem exata."
+  }
+}

@@ -1,0 +1,1949 @@
+"""Dashboard interativo (Entrega B): Study-a-thon 2026 (Time 03 Coracao Gauderio).
+
+Le exclusivamente os artefatos agregados leves em dados/deploy/ via DuckDB/Parquet
+(e opcionalmente resultados_estatisticos.json), garantindo resposta < 1s.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+_CURRENT_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _CURRENT_DIR.parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from src.dashboard.queries import (  # noqa: E402
+    CUBO_PATH,
+    ORDEM_TRAJETORIAS,
+    FiltrosCubo,
+    calcular_simulacao_orcamentaria,
+    carregar_dicionario,
+    carregar_resultados_estatisticos,
+    consultar_comparacao_dimensao,
+    consultar_curva_anual_persistencia,
+    consultar_pareto_distribuicao,
+    consultar_resumo_kpis,
+    consultar_subgrupo_simulador,
+    consultar_trajetorias,
+    obter_opcoes_filtros,
+)
+
+RECORTES_CLINICOS = {
+    "Geral_CV": "Geral Cardiovascular (I00-I99)",
+    "Isquemica_I20_I25": "Doença Isquêmica (I20-I25)",
+    "Coracao_IC_I30_I52": "Outras Doenças do Coração e IC (I30-I52 / I50)",
+}
+
+CORES_TRAJETORIA = {
+    "Persistente_Top5": "#9E2A2B",
+    "Incidente_Novo_Top5": "#D97706",
+    "Transitorio_Saiu": "#2B6CB0",
+    "Estavel_Baixo_Custo": "#2F855A",
+}
+
+NOMES_CURTOS_TRAJ = {
+    "Persistente_Top5": "Persistente Top 5%",
+    "Incidente_Novo_Top5": "Incidente (Novo Top 5%)",
+    "Transitorio_Saiu": "Transitório (Saiu)",
+    "Estavel_Baixo_Custo": "Estável (Baixo Custo)",
+}
+
+ROTULOS_TABELA_TRAJ = {
+    "Persistente_Top5": "Persistente (Top 5% nos dois biênios)",
+    "Incidente_Novo_Top5": "Incidente (Novo Top 5% em 2024-2025)",
+    "Transitorio_Saiu": "Transitório (Saiu do Top 5%)",
+    "Estavel_Baixo_Custo": "Estável (Baixo custo nos dois biênios)",
+}
+
+ROTULOS_RACA_COR = {
+    "BRANCA": "Branca",
+    "PARDA": "Parda",
+    "PRETA": "Preta",
+    "AMARELA": "Amarela",
+    "INDIGENA": "Indígena",
+    "NAO_DECLARADA": "Não Declarada",
+}
+
+ESTRATEGIAS_SIMULADOR = {
+    "upa_sem_ceaf": "Alto risco: UPA frequente (>= 3) sem CEAF (não-Top5 basal)",
+    "sem_ceaf": "Lacuna farmacológica: Todos sem CEAF cardioprotetor (não-Top5 basal)",
+    "todos_nao_top5": "Cobertura ampla: Todos os pacientes não-Top5 na linha de base",
+}
+
+EIXOS_EQUIDADE_REGIONAL = {
+    "regiao_res": "Macrorregião de Residência",
+    "raca_cor": "Raça/Cor (Equidade)",
+    "base_ceaf_qualquer_cv": "Acesso a Terapia Cardioprotetora no CEAF (2022-2023)",
+    "base_upa_frequente_3p": "Uso Reativo de UPA >= 3 atendimentos (2022-2023)",
+    "faixa_etaria": "Faixa Etária",
+}
+
+
+def fmt_int(valor: int | float) -> str:
+    """Formata inteiro com separador de milhar brasileiro."""
+    return f"{int(round(valor)):,}".replace(",", ".")
+
+
+def fmt_pct(valor: float, casas: int = 1) -> str:
+    """Formata percentual com virgula decimal."""
+    return f"{valor:.{casas}f}%".replace(".", ",")
+
+
+def fmt_dec(valor: float, casas: int = 1) -> str:
+    """Formata numero decimal no padrao brasileiro."""
+    return f"{valor:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def fmt_brl(valor: float, casas: int = 2) -> str:
+    """Formata valor monetario em reais (R$)."""
+    return f"R$ {fmt_dec(valor, casas)}"
+
+
+def fmt_brl_sinal(valor: float, casas: int = 2) -> str:
+    """Formata valor monetario em reais com sinal antes de R$ (ex.: -R$ 1.974,16)."""
+    sinal = "-" if valor < 0 else ""
+    return f"{sinal}R$ {fmt_dec(abs(valor), casas)}"
+
+
+def fmt_brl_compacto(valor: float) -> str:
+    """Formata grandes valores em reais de forma compacta (Mi ou Bi)."""
+    abs_v = abs(valor)
+    sinal = "-" if valor < 0 else ""
+    if abs_v >= 1_000_000_000:
+        return f"{sinal}R$ {fmt_dec(abs_v / 1_000_000_000, 2)} bi"
+    if abs_v >= 1_000_000:
+        return f"{sinal}R$ {fmt_dec(abs_v / 1_000_000, 1)} mi"
+    if abs_v >= 1_000:
+        return f"{sinal}R$ {fmt_dec(abs_v / 1_000, 1)} mil"
+    return f"{sinal}R$ {fmt_dec(abs_v, 0)}"
+
+
+def fmt_pvalor(valor: float | None) -> str:
+    """Formata p-valor clinico no padrao brasileiro."""
+    if valor is None:
+        return "N/D"
+    if valor < 0.0001:
+        return "< 0,0001"
+    if valor < 0.001:
+        return f"{valor:.4f}".replace(".", ",")
+    return f"{valor:.3f}".replace(".", ",")
+
+
+def _estilo_base_plotly(fig: go.Figure, titulo: str, height: int = 380) -> go.Figure:
+    """Aplica estilo limpo e de alto contraste para leitura em video."""
+    fig.update_layout(
+        title=dict(text=titulo, font=dict(size=14)),
+        height=height,
+        margin=dict(t=65, b=40, l=45, r=20),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        font=dict(size=12),
+    )
+    fig.update_yaxes(showgrid=True, gridcolor="rgba(128,128,128,0.18)")
+    fig.update_xaxes(showgrid=False)
+    return fig
+
+
+def construir_grafico_pareto(df_pareto: pd.DataFrame, titulo_recorte: str, regiao_label: str) -> go.Figure:
+    """Cria curva cumulativa de concentracao Pareto (2022-2023 vs. 2024-2025)."""
+    fig = go.Figure()
+    if df_pareto.empty:
+        return _estilo_base_plotly(fig, "Curva de Pareto (sem dados disponíveis)")
+
+    cores_periodo = {
+        "2022-2023 (Linha de Base)": "#1F4E79",
+        "2024-2025 (Seguimento)": "#C85A17",
+    }
+
+    for periodo, sub in df_pareto.groupby("periodo"):
+        sub_ord = sub.sort_values("pct_populacao")
+        x_vals = [0] + sub_ord["pct_populacao"].tolist()
+        y_vals = [0.0] + sub_ord["pct_gasto_acumulado"].tolist()
+        fig.add_trace(
+            go.Scatter(
+                x=x_vals,
+                y=y_vals,
+                mode="lines+markers",
+                name=str(periodo),
+                line=dict(color=cores_periodo.get(str(periodo), "#333333"), width=3),
+                marker=dict(size=6),
+                hovertemplate=(
+                    f"<b>{periodo}</b><br>"
+                    "Top %{x}% dos pacientes<br>"
+                    "Concentram %{y:.1f}% do gasto<extra></extra>"
+                ),
+            )
+        )
+
+    fig.add_trace(
+        go.Scatter(
+            x=[0, 100],
+            y=[0, 100],
+            mode="lines",
+            name="Igualdade teórica",
+            line=dict(color="#94A3B8", width=1.5, dash="dash"),
+            hoverinfo="skip",
+        )
+    )
+    fig.add_vline(x=5, line_width=1.5, line_dash="dot", line_color="#9E2A2B")
+
+    top5_seg = df_pareto[
+        (df_pareto["periodo"] == "2024-2025 (Seguimento)") & (df_pareto["pct_populacao"] == 5)
+    ]
+    if not top5_seg.empty:
+        y_top5 = float(top5_seg.iloc[0]["pct_gasto_acumulado"])
+        fig.add_annotation(
+            x=5,
+            y=y_top5,
+            text=f"Top 5% = {fmt_pct(y_top5)}",
+            showarrow=True,
+            arrowhead=2,
+            ax=55,
+            ay=15,
+            bgcolor="rgba(255,255,255,0.85)",
+            bordercolor="#9E2A2B",
+            font=dict(color="#9E2A2B", size=11),
+        )
+
+    fig.update_xaxes(title_text="Percentual acumulado de pacientes mais custosos (%)", range=[0, 100])
+    fig.update_yaxes(title_text="Percentual acumulado do gasto (%)", range=[0, 105])
+    return _estilo_base_plotly(
+        fig,
+        f"Curva de Pareto: {titulo_recorte} ({regiao_label})",
+    )
+
+
+def construir_grafico_composicao_sih_sia(df_traj: pd.DataFrame) -> go.Figure:
+    """Cria grafico empilhado da composicao hospitalar (SIH) vs. ambulatorial (SIA) por trajetoria."""
+    if df_traj.empty:
+        return _estilo_base_plotly(go.Figure(), "Composição Hospitalar vs. Ambulatorial")
+
+    df_plot = df_traj.copy()
+    df_plot["nome_traj"] = df_plot["trajetoria_cv"].map(lambda k: NOMES_CURTOS_TRAJ.get(k, k))
+    df_plot["sih_mi"] = df_plot["soma_gasto_sih_out"] / 1_000_000.0
+    df_plot["sia_mi"] = df_plot["soma_gasto_sia_out"] / 1_000_000.0
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Hospitalar (SIH/SP deduplicado)",
+            x=df_plot["nome_traj"],
+            y=df_plot["sih_mi"],
+            marker_color="#1F4E79",
+            text=df_plot["pct_sih_out"].map(lambda v: f"{fmt_pct(v)} SIH"),
+            textposition="inside",
+            customdata=df_plot[["soma_gasto_sih_out", "n_pacientes"]],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Gasto Hospitalar (SIH): R$ %{customdata[0]:,.2f}<br>"
+                "Pacientes (N): %{customdata[1]:,}<extra></extra>"
+            ),
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Ambulatorial (SIA alta complexidade)",
+            x=df_plot["nome_traj"],
+            y=df_plot["sia_mi"],
+            marker_color="#2A9D8F",
+            text=df_plot["pct_sia_out"].map(lambda v: f"{fmt_pct(v)} SIA" if v >= 8 else ""),
+            textposition="inside",
+            customdata=df_plot[["soma_gasto_sia_out", "n_pacientes"]],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Gasto Ambulatorial (SIA): R$ %{customdata[0]:,.2f}<br>"
+                "Pacientes (N): %{customdata[1]:,}<extra></extra>"
+            ),
+        )
+    )
+    fig.update_layout(barmode="stack")
+    fig.update_yaxes(title_text="Gasto Cardiovascular 2024-2025 (R$ milhões)")
+    fig.update_xaxes(title_text="Trajetória Econômica (2022-2023 -> 2024-2025)")
+    return _estilo_base_plotly(fig, "Composição do Gasto CV (2024-2025): Hospitalar vs. Ambulatorial")
+
+
+def construir_grafico_trajetorias_gasto(df_traj: pd.DataFrame) -> go.Figure:
+    """Compara gasto medio por paciente na linha de base vs. seguimento (regressao a media)."""
+    if df_traj.empty:
+        return _estilo_base_plotly(go.Figure(), "Dinâmica das Trajetórias: Gasto Médio")
+
+    df_plot = df_traj.copy()
+    df_plot["nome_traj"] = df_plot["trajetoria_cv"].map(lambda k: NOMES_CURTOS_TRAJ.get(k, k))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Linha de Base (2022-2023)",
+            x=df_plot["nome_traj"],
+            y=df_plot["gasto_medio_base_cv"],
+            marker_color="#64748B",
+            text=df_plot["gasto_medio_base_cv"].map(lambda v: fmt_brl_compacto(v)),
+            textposition="outside",
+            cliponaxis=False,
+            customdata=df_plot[["n_pacientes"]],
+            hovertemplate="<b>%{x}</b><br>Base (2022-2023): R$ %{y:,.2f}/pac<br>N = %{customdata[0]:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Seguimento (2024-2025)",
+            x=df_plot["nome_traj"],
+            y=df_plot["gasto_medio_out_cv"],
+            marker_color="#C85A17",
+            text=df_plot["gasto_medio_out_cv"].map(lambda v: fmt_brl_compacto(v)),
+            textposition="outside",
+            cliponaxis=False,
+            customdata=df_plot[["n_pacientes", "mediana_gasto_cv_out"]],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Seguimento médio (2024-2025): R$ %{y:,.2f}/pac<br>"
+                "Mediana exata CV: R$ %{customdata[1]:,.2f}/pac<br>"
+                "N = %{customdata[0]:,}<extra></extra>"
+            ),
+        )
+    )
+    fig.update_layout(barmode="group")
+    fig.update_yaxes(title_text="Gasto CV médio por paciente (R$)")
+    fig.update_xaxes(title_text="Trajetória Longitudinal")
+    return _estilo_base_plotly(fig, "Regressão à Média e Transição: Gasto Médio CV por Paciente")
+
+
+def construir_grafico_trajetorias_mortalidade(df_traj: pd.DataFrame) -> go.Figure:
+    """Mostra mortalidade intra-hospitalar CV (%) e internacoes por paciente nas 4 trajetorias."""
+    if df_traj.empty:
+        return _estilo_base_plotly(go.Figure(), "Mortalidade Intra-Hospitalar por Trajetória")
+
+    df_plot = df_traj.copy()
+    df_plot["nome_traj"] = df_plot["trajetoria_cv"].map(lambda k: NOMES_CURTOS_TRAJ.get(k, k))
+    cores = [CORES_TRAJETORIA.get(t, "#1F4E79") for t in df_plot["trajetoria_cv"]]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=df_plot["nome_traj"],
+            y=df_plot["taxa_mortalidade_cv_pct"],
+            marker_color=cores,
+            text=df_plot.apply(
+                lambda r: f"{fmt_pct(r['taxa_mortalidade_cv_pct'])} ({fmt_int(r['n_obitos_cv_2425'])})",
+                axis=1,
+            ),
+            textposition="outside",
+            cliponaxis=False,
+            customdata=df_plot[["n_obitos_cv_2425", "n_pacientes", "int_por_paciente"]],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Mortalidade CV intra-hosp: %{y:.2f}%<br>"
+                "Óbitos / Pacientes: %{customdata[0]:,} / %{customdata[1]:,}<br>"
+                "Internações/paciente: %{customdata[2]:.2f}<extra></extra>"
+            ),
+        )
+    )
+    max_y = max(float(df_plot["taxa_mortalidade_cv_pct"].max()), 5.0)
+    fig.update_yaxes(title_text="Mortalidade Intra-Hospitalar CV (%)", range=[0, max_y * 1.22])
+    fig.update_xaxes(title_text="Trajetória Longitudinal")
+    return _estilo_base_plotly(fig, "Mortalidade Intra-Hospitalar CV (2024-2025) por Trajetória")
+
+
+def construir_grafico_serie_anual(df_anual: pd.DataFrame, titulo_recorte: str, regiao_label: str) -> go.Figure:
+    """Plota serie anual 2022-2025 de concentracao Pareto e persistencia ano a ano."""
+    fig = go.Figure()
+    if df_anual.empty:
+        return _estilo_base_plotly(fig, "Série Anual (sem dados)")
+
+    df_plot = df_anual.sort_values("ano").copy()
+    anos_str = df_plot["ano"].astype(str).tolist()
+
+    fig.add_trace(
+        go.Scatter(
+            x=anos_str,
+            y=df_plot["share_top10_pct"],
+            mode="lines+markers",
+            name="Concentração Top 10% (%)",
+            line=dict(color="#64748B", width=2, dash="dot"),
+            marker=dict(size=7),
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=anos_str,
+            y=df_plot["share_top5_pct"],
+            mode="lines+markers+text",
+            name="Concentração Top 5% (%)",
+            line=dict(color="#1F4E79", width=3),
+            marker=dict(size=8),
+            text=df_plot["share_top5_pct"].map(lambda v: fmt_pct(v, 1)),
+            textposition="top center",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=anos_str,
+            y=df_plot["share_top1_pct"],
+            mode="lines+markers",
+            name="Concentração Top 1% (%)",
+            line=dict(color="#C85A17", width=2.5),
+            marker=dict(size=7),
+        )
+    )
+
+    df_pers = df_plot.dropna(subset=["taxa_persistencia_prox_ano_pct"]).copy()
+    if not df_pers.empty:
+        df_pers["transicao_lbl"] = df_pers["ano"].astype(str)
+        fig.add_trace(
+            go.Bar(
+                x=df_pers["transicao_lbl"],
+                y=df_pers["taxa_persistencia_prox_ano_pct"],
+                name="Persistência Top 5% no ano seguinte (%)",
+                marker_color="rgba(158, 42, 43, 0.72)",
+                text=df_pers["taxa_persistencia_prox_ano_pct"].map(lambda v: f"{fmt_pct(v, 1)}"),
+                textposition="outside",
+                hovertemplate=(
+                    "Ano origem: %{x}<br>"
+                    "Persistência no Top 5% no ano seguinte: %{y:.1f}%<extra></extra>"
+                ),
+            )
+        )
+
+    fig.update_yaxes(title_text="Percentual (%)", range=[0, 108])
+    fig.update_xaxes(title_text="Ano de competência (2022 a 2025)")
+    return _estilo_base_plotly(
+        fig,
+        f"Série Anual (2022-2025): Concentração Pareto vs. Persistência ({titulo_recorte}, {regiao_label})",
+    )
+
+
+def construir_grafico_equidade_ceaf(df_dim: pd.DataFrame, dimensao: str) -> go.Figure:
+    """Compara entrada incidente no Top 5% e mortalidade CV por regiao, raca/cor ou CEAF."""
+    if df_dim.empty:
+        return _estilo_base_plotly(go.Figure(), "Comparação por Estrato")
+
+    df_plot = df_dim.copy()
+    if dimensao == "base_ceaf_qualquer_cv":
+        df_plot["eixo_lbl"] = df_plot[dimensao].map(
+            {0: "Sem CEAF Cardioprotetor", 1: "Com CEAF Cardioprotetor"}
+        )
+    elif dimensao == "base_upa_frequente_3p":
+        df_plot["eixo_lbl"] = df_plot[dimensao].map(
+            {0: "Menos de 3 UPAs (2022-2023)", 1: "Uso Frequente UPA >= 3"}
+        )
+    elif dimensao == "raca_cor":
+        df_plot["eixo_lbl"] = df_plot[dimensao].astype(str).map(
+            lambda k: ROTULOS_RACA_COR.get(k, k)
+        )
+    else:
+        df_plot["eixo_lbl"] = df_plot[dimensao].astype(str)
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Entrada Incidente no Top 5% (%)",
+            x=df_plot["eixo_lbl"],
+            y=df_plot["taxa_incidente_pct"],
+            marker_color="#D97706",
+            text=df_plot["taxa_incidente_pct"].map(lambda v: fmt_pct(v, 1)),
+            textposition="outside",
+            cliponaxis=False,
+            customdata=df_plot[["n_incidentes", "n_nao_top5_base"]],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Incidente Top 5%: %{y:.2f}% (%{customdata[0]:,} / %{customdata[1]:,})<extra></extra>"
+            ),
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Mortalidade Intra-Hospitalar CV (%)",
+            x=df_plot["eixo_lbl"],
+            y=df_plot["taxa_mortalidade_cv_pct"],
+            marker_color="#1F4E79",
+            text=df_plot["taxa_mortalidade_cv_pct"].map(lambda v: fmt_pct(v, 1)),
+            textposition="outside",
+            cliponaxis=False,
+            customdata=df_plot[["n_obitos_cv_2425", "n_pacientes"]],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Mortalidade CV: %{y:.2f}% (%{customdata[0]:,} / %{customdata[1]:,})<extra></extra>"
+            ),
+        )
+    )
+    max_y = max(
+        float(df_plot["taxa_incidente_pct"].max()),
+        float(df_plot["taxa_mortalidade_cv_pct"].max()),
+        5.0,
+    )
+    fig.update_layout(barmode="group")
+    fig.update_yaxes(title_text="Taxa (%)", range=[0, max_y * 1.25])
+    fig.update_xaxes(title_text=EIXOS_EQUIDADE_REGIONAL.get(dimensao, dimensao))
+    return _estilo_base_plotly(
+        fig,
+        f"Risco Incidente no Top 5% e Mortalidade por {EIXOS_EQUIDADE_REGIONAL.get(dimensao, dimensao)}",
+    )
+
+
+def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
+    """Gera comparativo visual do simulador de impacto orcamentario no SUS."""
+    categorias = [
+        "Economia Bruta (Gastos Evitados)",
+        "Custo da Intervenção / Navegação",
+        "Economia Líquida Estimada",
+    ]
+    valores_mi = [
+        sim["economia_bruta"] / 1_000_000.0,
+        sim["custo_programa"] / 1_000_000.0,
+        sim["economia_liquida"] / 1_000_000.0,
+    ]
+    cores = [
+        "#1F4E79",
+        "#64748B",
+        "#2F855A" if sim["economia_liquida"] >= 0 else "#9E2A2B",
+    ]
+    textos = [
+        fmt_brl_compacto(sim["economia_bruta"]),
+        fmt_brl_compacto(sim["custo_programa"]),
+        fmt_brl_compacto(sim["economia_liquida"]),
+    ]
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=categorias,
+                y=valores_mi,
+                marker_color=cores,
+                text=textos,
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate="<b>%{x}</b><br>Valor: %{text}<extra></extra>",
+            )
+        ]
+    )
+    fig.add_hline(y=0, line_width=1, line_color="#475569")
+    fig.update_yaxes(title_text="Impacto Financeiro (R$ milhões)")
+    return _estilo_base_plotly(fig, "Balanço Financeiro Estimado da Intervenção no SUS", height=320)
+
+
+_ROTULOS_TERMOS = {
+    "idade_10": "Idade (+10 anos)",
+    "teve_hist_cm_antes_2022": "Histórico cardiometabólico antes de 2022",
+    "base_dm": "Diabetes Mellitus (E10-E14)",
+    "base_obesidade": "Obesidade registrada (E65-E68)",
+    "base_hipertensao": "Hipertensão (I10-I15)",
+    "base_isquemica": "Doença Isquêmica (I20-I25)",
+    "base_ic": "Insuficiência Cardíaca (I50)",
+    "base_cerebrovasc": "Doença Cerebrovascular (I60-I69)",
+    "base_arterias": "Doenças Arteriais (I70-I79)",
+    "base_drc_ou_dialise": "DRC ou Diálise (N18 / sia_at)",
+    "base_oncologia": "Comorbidade Oncológica",
+    "base_n_grupos_cm": "Número de grupos cardiometabólicos (multimorbidade)",
+    "base_n_int_cv": "Internações CV prévias (por AIH)",
+    "base_teve_uti_cv": "UTI Cardiovascular Prévia",
+    "base_upa_frequente_3p": "Uso Frequente de UPA (>=3x)",
+    "base_teve_cardiologista": "Consulta com Cardiologista",
+    "base_teve_ecocardiograma": "Ecocardiograma prévio",
+    "base_desloc_intermun_cv": "Deslocamento Intermunicipal CV",
+    "base_ceaf_qualquer_cv": "Terapia Cardioprotetora CEAF (Base)",
+    "base_ceaf_atorva": "Atorvastatina (CEAF)",
+    "base_ceaf_clopid": "Clopidogrel (CEAF)",
+    "base_ceaf_sacub": "Sacubitril/Valsartana (CEAF)",
+    "base_ceaf_dapa": "Dapagliflozina (CEAF)",
+    "log_base_gasto_cv": "Log do Gasto CV Basal (2022-2023)",
+    "C(sexo, Treatment('FEMININO'))[T.MASCULINO]": "Sexo Masculino (vs. Feminino)",
+    "C(regiao_res, Treatment('Sudeste'))[T.Sul]": "Região Sul (vs. Sudeste)",
+    "C(regiao_res, Treatment('Sudeste'))[T.Nordeste]": "Região Nordeste (vs. Sudeste)",
+    "C(regiao_res, Treatment('Sudeste'))[T.Centro-Oeste]": "Região Centro-Oeste (vs. Sudeste)",
+    "C(regiao_res, Treatment('Sudeste'))[T.Norte]": "Região Norte (vs. Sudeste)",
+    "C(raca_cor_mod, Treatment('BRANCA'))[T.PARDA]": "Raça/Cor Parda (vs. Branca)",
+    "C(raca_cor_mod, Treatment('BRANCA'))[T.PRETA]": "Raça/Cor Preta (vs. Branca)",
+    "C(raca_cor_mod, Treatment('BRANCA'))[T.AMARELA]": "Raça/Cor Amarela (vs. Branca)",
+    "C(raca_cor_mod, Treatment('BRANCA'))[T.OUTRAS_NAO_DECL]": "Raça/Cor Outras / Não Declarada (vs. Branca)",
+}
+
+_ROTULOS_TERMOS_JSON = {
+    "Hipertensao (I10-I15)": "Hipertensão (I10-I15)",
+    "Doenca Isquemica (I20-I25)": "Doença Isquêmica (I20-I25)",
+    "Insuficiencia Cardiaca (I50)": "Insuficiência Cardíaca (I50)",
+    "Doenca Cerebrovascular (I60-I69)": "Doença Cerebrovascular (I60-I69)",
+    "Doencas Arteriais (I70-I79)": "Doenças Arteriais (I70-I79)",
+    "DRC ou Dialise (N18/sia_at)": "DRC ou Diálise (N18/sia_at)",
+    "DRC ou Dialise (Base)": "DRC ou Diálise (Base)",
+    "UTI Cardiovascular Previa": "UTI Cardiovascular Prévia",
+    "Ecocardiograma previo": "Ecocardiograma prévio",
+}
+
+_ROTULOS_BPS_CENARIO = {
+    "BPS_Generico_Conservador": "BPS Genérico Conservador",
+    "CONITEC_Naves_2024_Ref": "CONITEC Naves 2024 Ref.",
+    "Centralizado_Teto_Marca": "Centralizado Teto Marca",
+}
+
+_TERMOS_CHAVE_M1 = [
+    "base_isquemica",
+    "base_ic",
+    "base_arterias",
+    "base_drc_ou_dialise",
+    "base_dm",
+    "base_teve_uti_cv",
+    "base_n_int_cv",
+    "base_upa_frequente_3p",
+    "base_teve_ecocardiograma",
+    "base_teve_cardiologista",
+    "base_ceaf_qualquer_cv",
+    "C(sexo, Treatment('FEMININO'))[T.MASCULINO]",
+    "C(regiao_res, Treatment('Sudeste'))[T.Sul]",
+    "C(raca_cor_mod, Treatment('BRANCA'))[T.PARDA]",
+    "C(raca_cor_mod, Treatment('BRANCA'))[T.PRETA]",
+    "idade_10",
+]
+
+
+def _rotulo_termo_econometrico(termo: str) -> str:
+    """Converte termos statsmodels/patsy em rotulos clinicos legiveis."""
+    return _ROTULOS_TERMOS.get(termo, termo)
+
+
+def _formatar_ic(
+    inf: Any,
+    sup: Any,
+    casas: int = 2,
+    prefixo: str = "",
+    sufixo: str = "",
+) -> str:
+    """Formata intervalo de confianca 95% no padrao brasileiro."""
+    if not isinstance(inf, (int, float)) or not isinstance(sup, (int, float)):
+        return "N/D"
+    return f"{prefixo}{fmt_dec(float(inf), casas)}{sufixo} a {prefixo}{fmt_dec(float(sup), casas)}{sufixo}"
+
+
+def construir_tabelas_bia_bps(
+    resultados: dict[str, Any],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Extrai cenarios oficiais de Impacto Orcamentario (BIA) e Sensibilidade BPS (S6)."""
+    cols_bia = [
+        "Redução Incidente Top 5%",
+        "Entrantes Evitados (N)",
+        "Economia Bruta (R$)",
+        "Economia Líquida vs. Estável (R$)",
+        "% do Gasto CV 24-25",
+    ]
+    cols_bps = [
+        "Cenário de Preço (Dapagliflozina 1A)",
+        "Custo Mensal (R$)",
+        "Imputado Base 22-23 (R$)",
+        "Imputado Seg. 24-25 (R$)",
+        "Imputado IC I50 24-25 (R$)",
+        "Acréscimo sobre CV Nativo",
+        "Referência Externa",
+    ]
+    s6 = resultados.get("sensibilidades_obrigatorias", {}).get("S6_impacto_orcamentario_e_bps", {})
+    if not isinstance(s6, dict) or not s6:
+        return pd.DataFrame(columns=cols_bia), pd.DataFrame(columns=cols_bps)
+
+    linhas_bia: list[dict[str, str]] = []
+    for item in s6.get("cenarios_reducao_entrada_incidente_top5", []):
+        if not isinstance(item, dict):
+            continue
+        linhas_bia.append(
+            {
+                "Redução Incidente Top 5%": fmt_pct(float(item["reducao_entrada_top5_pct"]), 0),
+                "Entrantes Evitados (N)": fmt_int(float(item["pacientes_incidentes_evitados"])),
+                "Economia Bruta (R$)": fmt_brl_compacto(float(item["economia_bruta_reais"])),
+                "Economia Líquida vs. Estável (R$)": fmt_brl_compacto(float(item["economia_liquida_vs_estavel_reais"])),
+                "% do Gasto CV 24-25": fmt_pct(float(item["pct_gasto_cv_total_2425_economizado"]), 1),
+            }
+        )
+
+    bps = s6.get("sensibilidade_externa_bps_dapagliflozina", {})
+    linhas_bps: list[dict[str, str]] = []
+    for item in bps.get("cenarios_preco_mensal", []):
+        if not isinstance(item, dict):
+            continue
+        cen_raw = str(item["cenario"])
+        linhas_bps.append(
+            {
+                "Cenário de Preço (Dapagliflozina 1A)": _ROTULOS_BPS_CENARIO.get(cen_raw, cen_raw.replace("_", " ")),
+                "Custo Mensal (R$)": fmt_brl(float(item["custo_mensal_unitario_reais"]), 2),
+                "Imputado Base 22-23 (R$)": fmt_brl_compacto(float(item["gasto_imputado_base_2223_reais"])),
+                "Imputado Seg. 24-25 (R$)": fmt_brl_compacto(float(item["gasto_imputado_out_2425_reais"])),
+                "Imputado IC I50 24-25 (R$)": fmt_brl_compacto(float(item["gasto_imputado_out_2425_subgrupo_ic_reais"])),
+                "Acréscimo sobre CV Nativo": f"+{fmt_pct(float(item['acrescimo_pct_sobre_gasto_cv_nativo_2425']), 2)}",
+                "Referência Externa": str(item.get("referencia_parametro", "")),
+            }
+        )
+
+    return pd.DataFrame(linhas_bia, columns=cols_bia), pd.DataFrame(linhas_bps, columns=cols_bps)
+
+
+def _extrair_coeficientes_mapa(lista_coefs: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Indexa lista de coeficientes por termo."""
+    return {
+        str(c["termo"]): c
+        for c in lista_coefs
+        if isinstance(c, dict) and "termo" in c
+    }
+
+
+def _adicionar_linha_park_pregibon(
+    linhas_spec: list[dict[str, str]],
+    modelo_nome: str,
+    bloco_tp: dict[str, Any],
+) -> None:
+    """Extrai metricas de Parte 1, Teste de Park Modificado e Pregibon de um Two-Part Model."""
+    p1 = bloco_tp.get("parte_1_logit", {})
+    if p1:
+        linhas_spec.append(
+            {
+                "Modelo / Etapa": modelo_nome,
+                "Teste / Métrica": "Parte 1 Logit (Prob. Gasto > 0)",
+                "Estatística": (
+                    f"AUC-ROC {fmt_dec(float(p1['auc_roc_in_sample']), 4)} | "
+                    f"Brier {fmt_dec(float(p1['brier_score_in_sample']), 4)} | "
+                    f"Pseudo-R2 {fmt_dec(float(p1['pseudo_r2_mcfadden']), 4)}"
+                ),
+                "p-valor": "N/A",
+                "Interpretação": (
+                    f"N = {fmt_int(int(p1['n_observacoes']))} "
+                    f"({fmt_int(int(p1['n_eventos']))} com gasto > 0)"
+                ),
+            }
+        )
+
+    park = bloco_tp.get("teste_de_park_modificado", {})
+    if park:
+        ic_l = park.get("ic95_lambda", [])
+        ic_txt = _formatar_ic(ic_l[0], ic_l[1], 4) if len(ic_l) == 2 else "N/D"
+        p_gamma = park.get("testes_hipotese", {}).get("gamma_lambda_2", {}).get("p_valor")
+        linhas_spec.append(
+            {
+                "Modelo / Etapa": modelo_nome,
+                "Teste / Métrica": "Teste de Park Modificado",
+                "Estatística": (
+                    f"lambda = {fmt_dec(float(park['lambda_estimado']), 4)} "
+                    f"(EP {fmt_dec(float(park['erro_padrao_lambda']), 4)}; IC 95%: {ic_txt})"
+                ),
+                "p-valor": fmt_pvalor(p_gamma) if isinstance(p_gamma, (int, float)) else "N/D",
+                "Interpretação": f"Família selecionada: {park.get('familia_glm_selecionada', 'N/D')} (cluster UF)",
+            }
+        )
+
+    preg = bloco_tp.get("teste_de_pregibon", {})
+    if preg:
+        linhas_spec.append(
+            {
+                "Modelo / Etapa": modelo_nome,
+                "Teste / Métrica": "Teste de Pregibon (Link Log)",
+                "Estatística": (
+                    f"eta^2 = {fmt_dec(float(preg['eta_hat2_coef']), 4)} "
+                    f"(z = {fmt_dec(float(preg['eta_hat2_z']), 3)})"
+                ),
+                "p-valor": fmt_pvalor(preg.get("eta_hat2_p_valor")),
+                "Interpretação": "Diagnóstico de especificação da função de ligação log na Parte 2 GLM",
+            }
+        )
+
+
+def construir_tabelas_econometricas(
+    resultados: dict[str, Any],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Extrai tabelas executivas reais de especificacao (Park, Pregibon, AUC, Brier) e modelos."""
+    cols_spec = ["Modelo / Etapa", "Teste / Métrica", "Estatística", "p-valor", "Interpretação"]
+    cols_mod = ["Modelo / Subgrupo", "Variável / Contraste", "Estimativa", "IC 95%", "p-valor", "Observação"]
+
+    linhas_spec: list[dict[str, str]] = []
+    linhas_mod: list[dict[str, str]] = []
+
+    # --- Bloco 1: Modelo 1 (Logit Multinomial e Logit Binario Entrada Top 5%) ---
+    m1 = resultados.get("modelo_1_trajetorias_e_incidencia", {})
+    m1_multi = m1.get("logit_multinomial_4_trajetorias", {})
+    if m1_multi:
+        linhas_spec.append(
+            {
+                "Modelo / Etapa": "Modelo 1a: Logit Multinomial (4 Trajetórias)",
+                "Teste / Métrica": "Ajuste Global e Convergência",
+                "Estatística": (
+                    f"Pseudo-R2 {fmt_dec(float(m1_multi['pseudo_r2_mcfadden']), 4)} | "
+                    f"AIC {fmt_dec(float(m1_multi['aic']), 1)}"
+                ),
+                "p-valor": "N/A",
+                "Interpretação": (
+                    f"N = {fmt_int(int(m1_multi['n_observacoes']))}, "
+                    f"{int(m1_multi.get('n_clusters_uf', 27))} clusters UF, "
+                    f"convergência = {'Sim' if m1_multi.get('convergencia') else 'Não'}"
+                ),
+            }
+        )
+        ame_multi_map = _extrair_coeficientes_mapa(m1_multi.get("ame_pontos_percentuais", []))
+        for termo in _TERMOS_CHAVE_M1:
+            item = ame_multi_map.get(termo)
+            if not item:
+                continue
+            for classe, rotulo_cls in (
+                ("Incidente_Novo_Top5", "Incidente Novo Top 5%"),
+                ("Persistente_Top5", "Persistente Top 5%"),
+            ):
+                bl = item.get(classe)
+                if not isinstance(bl, dict):
+                    continue
+                linhas_mod.append(
+                    {
+                        "Modelo / Subgrupo": "Modelo 1a: Logit Multinomial (AME)",
+                        "Variável / Contraste": f"{_rotulo_termo_econometrico(termo)} -> {rotulo_cls}",
+                        "Estimativa": f"{fmt_dec(float(bl['ame_pp']), 2)} p.p.",
+                        "IC 95%": _formatar_ic(bl.get("ic95_inf_pp"), bl.get("ic95_sup_pp"), 2, sufixo=" p.p."),
+                        "p-valor": fmt_pvalor(bl.get("p_valor")),
+                        "Observação": f"EP cluster UF = {fmt_dec(float(bl['se_pp']), 2)} p.p.",
+                    }
+                )
+
+    m1_bin = m1.get("logit_binario_entrada_incidente_top5", {})
+    m1_val = m1_bin.get("validacao_fora_da_amostra_70_30", {})
+    if m1_val:
+        linhas_spec.append(
+            {
+                "Modelo / Etapa": "Modelo 1b: Logit Entrada Top 5% (Holdout 70/30)",
+                "Teste / Métrica": "AUC-ROC e Brier Score (Teste)",
+                "Estatística": (
+                    f"AUC-ROC {fmt_dec(float(m1_val['auc_roc_teste']), 4)} | "
+                    f"Brier Score {fmt_dec(float(m1_val['brier_score_teste']), 4)}"
+                ),
+                "p-valor": "N/A",
+                "Interpretação": (
+                    f"Teste N = {fmt_int(int(m1_val['n_teste']))} "
+                    f"({fmt_int(int(m1_val['eventos_teste']))} incidentes); "
+                    f"Treino AUC {fmt_dec(float(m1_val['auc_roc_treino']), 4)}"
+                ),
+            }
+        )
+    m1_comp = m1_bin.get("modelo_completo_sob_risco", {})
+    if m1_comp:
+        linhas_spec.append(
+            {
+                "Modelo / Etapa": "Modelo 1b: Logit Entrada Top 5% (Sob Risco)",
+                "Teste / Métrica": "Discriminação In-Sample e EPV",
+                "Estatística": (
+                    f"AUC-ROC {fmt_dec(float(m1_comp['auc_roc_in_sample']), 4)} | "
+                    f"Brier {fmt_dec(float(m1_comp['brier_score_in_sample']), 4)} | "
+                    f"EPV {fmt_dec(float(m1_comp['eventos_por_variavel_epv']), 1)}"
+                ),
+                "p-valor": "N/A",
+                "Interpretação": (
+                    f"N = {fmt_int(int(m1_comp['n_observacoes']))} não-Top5 basais "
+                    f"({fmt_int(int(m1_comp['n_eventos']))} eventos)"
+                ),
+            }
+        )
+        or_map = _extrair_coeficientes_mapa(m1_comp.get("coeficientes", []))
+        ame_bin_map = _extrair_coeficientes_mapa(m1_bin.get("ame_pontos_percentuais", []))
+        for termo in _TERMOS_CHAVE_M1:
+            c_or = or_map.get(termo)
+            if not c_or:
+                continue
+            ame_info = ame_bin_map.get(termo)
+            obs_txt = (
+                f"AME {fmt_dec(float(ame_info['ame_pp']), 2)} p.p."
+                if isinstance(ame_info, dict) and "ame_pp" in ame_info
+                else "OR ajustada (cluster UF)"
+            )
+            linhas_mod.append(
+                {
+                    "Modelo / Subgrupo": "Modelo 1b: Logit Binário Entrada Top 5%",
+                    "Variável / Contraste": _rotulo_termo_econometrico(termo),
+                    "Estimativa": f"OR {fmt_dec(float(c_or['or_ajustada']), 3)}",
+                    "IC 95%": _formatar_ic(c_or.get("ic95_inf"), c_or.get("ic95_sup"), 3),
+                    "p-valor": fmt_pvalor(c_or.get("p_valor")),
+                    "Observação": obs_txt,
+                }
+            )
+
+    # --- Bloco 2: Modelo 2 (Two-Part Model Gasto CV + G-computation) ---
+    m2 = resultados.get("modelo_2_two_part_gasto_cv", {})
+    if m2:
+        _adicionar_linha_park_pregibon(linhas_spec, "Modelo 2: Two-Part Gasto CV", m2)
+        p2 = m2.get("parte_2_glm_log", {})
+        if p2:
+            linhas_spec.append(
+                {
+                    "Modelo / Etapa": "Modelo 2: Two-Part Gasto CV",
+                    "Teste / Métrica": "Parte 2 GLM Log",
+                    "Estatística": (
+                        f"Deviance {fmt_dec(float(p2['deviance']), 0)} | "
+                        f"AIC {fmt_dec(float(p2['aic']), 0)}"
+                    ),
+                    "p-valor": "N/A",
+                    "Interpretação": (
+                        f"{p2.get('familia', 'Gamma')} sobre N = {fmt_int(int(p2['n_observacoes']))} "
+                        "positivos (Krinsky-Robb 200 sims)"
+                    ),
+                }
+            )
+        for g in m2.get("efeitos_marginais_g_computation", []):
+            if not isinstance(g, dict):
+                continue
+            termo_raw = str(g.get("termo", ""))
+            linhas_mod.append(
+                {
+                    "Modelo / Subgrupo": "Modelo 2: Two-Part G-computation (R$)",
+                    "Variável / Contraste": _ROTULOS_TERMOS_JSON.get(termo_raw, termo_raw),
+                    "Estimativa": fmt_brl(float(g["efeito_marginal_combinado_reais"]), 2),
+                    "IC 95%": _formatar_ic(g.get("ic95_inf_reais"), g.get("ic95_sup_reais"), 2, prefixo="R$ "),
+                    "p-valor": fmt_pvalor(g.get("p_valor")),
+                    "Observação": (
+                        f"Exposto {fmt_brl(float(g['media_predita_exposto_reais']), 0)} vs. "
+                        f"Não exp. {fmt_brl(float(g['media_predita_nao_exposto_reais']), 0)}"
+                    ),
+                }
+            )
+
+    # --- Bloco 3: Modelo 3 (Farmacoeconomia Estratificada I20-I25 e I50 com IPTW e ATO) ---
+    m3 = resultados.get("modelo_3_farmacoeconomia_subgrupos", {})
+    subgrupos_cfg = [
+        (
+            "subgrupo_doenca_isquemica_i20_i25",
+            "Subgrupo I20-I25 (Doença Isquêmica)",
+            [("base_ceaf_clopid", "Clopidogrel (CEAF)"), ("base_ceaf_atorva", "Atorvastatina (CEAF)")],
+        ),
+        (
+            "subgrupo_insuficiencia_cardiaca_i50",
+            "Subgrupo I50 (Insuficiência Cardíaca)",
+            [("base_ceaf_sacub", "Sacubitril/Valsartana (CEAF)"), ("base_ceaf_dapa", "Dapagliflozina (IC+DM2)")],
+        ),
+    ]
+    for sg_key, sg_label, farmacos in subgrupos_cfg:
+        sg = m3.get(sg_key, {})
+        if not isinstance(sg, dict) or not sg:
+            continue
+
+        tp_sg = sg.get("modelo_multivariado_gasto_two_part", {})
+        if tp_sg:
+            _adicionar_linha_park_pregibon(linhas_spec, f"Modelo 3: {sg_label}", tp_sg)
+
+        mod_ent = sg.get("modelo_multivariado_entrada_top5_incidente", {})
+        mod_obt = sg.get("modelo_multivariado_obito_hosp_cv", {})
+        if mod_ent or mod_obt:
+            linhas_spec.append(
+                {
+                    "Modelo / Etapa": f"Modelo 3: {sg_label}",
+                    "Teste / Métrica": "Logits Multivariados (Top 5% e Óbito CV)",
+                    "Estatística": (
+                        f"AUC Top5% {fmt_dec(float(mod_ent.get('auc_roc_in_sample', 0.0)), 4)} | "
+                        f"AUC Óbito {fmt_dec(float(mod_obt.get('auc_roc_in_sample', 0.0)), 4)}"
+                    ),
+                    "p-valor": "N/A",
+                    "Interpretação": (
+                        f"N total = {fmt_int(int(sg['n_total']))}; "
+                        f"Óbitos CV = {fmt_int(int(sg['n_obitos_cv']))} ({fmt_pct(float(sg['taxa_obito_cv_pct']), 2)})"
+                    ),
+                }
+            )
+
+        or_ent_map = _extrair_coeficientes_mapa(mod_ent.get("coeficientes", []))
+        or_obt_map = _extrair_coeficientes_mapa(mod_obt.get("coeficientes", []))
+        gcomp_sg_map = {
+            str(g.get("termo_design", g.get("termo"))): g
+            for g in tp_sg.get("efeitos_marginais_g_computation", [])
+            if isinstance(g, dict)
+        }
+        iptw_root = sg.get("robustez_iptw", {})
+
+        for fk, f_label in farmacos:
+            rob = iptw_root.get(fk, {})
+            if rob:
+                bal = rob.get("balanco_covariaveis_smd", {})
+                suporte_nota = " | Suporte comum IC+DM2 (base_dm=1)" if rob.get("nota_suporte_comum") else ""
+                linhas_spec.append(
+                    {
+                        "Modelo / Etapa": f"Modelo 3: {sg_label} - {f_label}",
+                        "Teste / Métrica": "Propensity Score e Balanço (IPTW / ATO)",
+                        "Estatística": (
+                            f"AUC PS {fmt_dec(float(rob['auc_propensity_score']), 4)} | "
+                            f"SMD max antes {fmt_dec(float(bal['max_smd_antes']), 3)} -> "
+                            f"IPTW {fmt_dec(float(bal['max_smd_depois']), 3)} / "
+                            f"ATO {fmt_dec(float(bal['max_smd_depois_ato']), 3)}"
+                        ),
+                        "p-valor": "N/A",
+                        "Interpretação": (
+                            f"N = {fmt_int(int(rob['n_analisado']))} "
+                            f"({fmt_int(int(rob['n_tratados']))} tratados); "
+                            f"ATO {fmt_pct(float(bal['pct_covariaveis_ato_menor_010']), 1)} SMD < 0,10{suporte_nota}"
+                        ),
+                    }
+                )
+
+            # Multivariado: Entrada Top 5%, Obito CV, Gasto Two-Part
+            c_ent = or_ent_map.get(fk)
+            if c_ent:
+                linhas_mod.append(
+                    {
+                        "Modelo / Subgrupo": sg_label,
+                        "Variável / Contraste": f"{f_label} | Entrada Top 5% (Multivariado)",
+                        "Estimativa": f"OR {fmt_dec(float(c_ent['or_ajustada']), 3)}",
+                        "IC 95%": _formatar_ic(c_ent.get("ic95_inf"), c_ent.get("ic95_sup"), 3),
+                        "p-valor": fmt_pvalor(c_ent.get("p_valor")),
+                        "Observação": f"N sob risco = {fmt_int(int(mod_ent['n_observacoes']))}",
+                    }
+                )
+            c_obt = or_obt_map.get(fk)
+            if c_obt:
+                linhas_mod.append(
+                    {
+                        "Modelo / Subgrupo": sg_label,
+                        "Variável / Contraste": f"{f_label} | Óbito Hosp. CV (Multivariado)",
+                        "Estimativa": f"OR {fmt_dec(float(c_obt['or_ajustada']), 3)}",
+                        "IC 95%": _formatar_ic(c_obt.get("ic95_inf"), c_obt.get("ic95_sup"), 3),
+                        "p-valor": fmt_pvalor(c_obt.get("p_valor")),
+                        "Observação": f"N = {fmt_int(int(mod_obt['n_observacoes']))}",
+                    }
+                )
+            g_sg = gcomp_sg_map.get(fk)
+            if g_sg:
+                linhas_mod.append(
+                    {
+                        "Modelo / Subgrupo": sg_label,
+                        "Variável / Contraste": f"{f_label} | Gasto CV Two-Part (Multivariado)",
+                        "Estimativa": fmt_brl(float(g_sg["efeito_marginal_combinado_reais"]), 2),
+                        "IC 95%": _formatar_ic(g_sg.get("ic95_inf_reais"), g_sg.get("ic95_sup_reais"), 2, prefixo="R$ "),
+                        "p-valor": fmt_pvalor(g_sg.get("p_valor")),
+                        "Observação": "G-computation Krinsky-Robb",
+                    }
+                )
+
+            # IPTW e Overlap Weights (ATO)
+            if rob:
+                nota_obs = "Suporte comum IC+DM2 (n=4.223)" if rob.get("nota_suporte_comum") else f"N={fmt_int(int(rob['n_analisado']))}"
+                for metodo, chave_ent, chave_obt, chave_tp in (
+                    (
+                        "IPTW",
+                        rob.get("desfecho_iptw_entrada_top5_incidente", {}),
+                        rob.get("desfecho_iptw_obito_hosp_cv", {}),
+                        rob.get("desfecho_iptw_gasto_cv_two_part", {}),
+                    ),
+                    (
+                        "ATO (Overlap Weights)",
+                        rob.get("sensibilidade_overlap_weights_ato", {}).get("entrada_top5_incidente", {}),
+                        rob.get("sensibilidade_overlap_weights_ato", {}).get("obito_hosp_cv", {}),
+                        rob.get("sensibilidade_overlap_weights_ato", {}).get("gasto_cv_two_part", {}),
+                    ),
+                ):
+                    if chave_ent:
+                        linhas_mod.append(
+                            {
+                                "Modelo / Subgrupo": sg_label,
+                                "Variável / Contraste": f"{f_label} | Entrada Top 5% ({metodo})",
+                                "Estimativa": f"OR {fmt_dec(float(chave_ent['or_ajustada']), 3)}",
+                                "IC 95%": _formatar_ic(chave_ent.get("ic95_inf"), chave_ent.get("ic95_sup"), 3),
+                                "p-valor": fmt_pvalor(chave_ent.get("p_valor")),
+                                "Observação": nota_obs,
+                            }
+                        )
+                    if chave_obt:
+                        linhas_mod.append(
+                            {
+                                "Modelo / Subgrupo": sg_label,
+                                "Variável / Contraste": f"{f_label} | Óbito Hosp. CV ({metodo})",
+                                "Estimativa": f"OR {fmt_dec(float(chave_obt['or_ajustada']), 3)}",
+                                "IC 95%": _formatar_ic(chave_obt.get("ic95_inf"), chave_obt.get("ic95_sup"), 3),
+                                "p-valor": fmt_pvalor(chave_obt.get("p_valor")),
+                                "Observação": nota_obs,
+                            }
+                        )
+                    if chave_tp:
+                        linhas_mod.append(
+                            {
+                                "Modelo / Subgrupo": sg_label,
+                                "Variável / Contraste": f"{f_label} | Gasto CV Two-Part ({metodo})",
+                                "Estimativa": fmt_brl(float(chave_tp["efeito_marginal_combinado_reais"]), 2),
+                                "IC 95%": _formatar_ic(chave_tp.get("ic95_inf_reais"), chave_tp.get("ic95_sup_reais"), 2, prefixo="R$ "),
+                                "p-valor": fmt_pvalor(chave_tp.get("p_valor")),
+                                "Observação": nota_obs,
+                            }
+                        )
+
+    # --- Bloco 4: Sensibilidades Obrigatorias S1-S6 ---
+    sens = resultados.get("sensibilidades_obrigatorias", {})
+    sens_tp_cfg = [
+        ("S1_custo_por_mes_vivo", "two_part_model", "S1: Custo por Mês Vivo (2024-2025)", "CEAF Cardioprotetor (Base)"),
+        ("S2_subamostra_sobreviventes", "two_part_model", "S2: Subamostra Sobreviventes (n=443.135)", "CEAF Cardioprotetor (Base)"),
+        ("S3_subamostra_rastreavel", "two_part_model", "S3: Subamostra Rastreável 24-25 (n=443.302)", "CEAF Cardioprotetor (Base)"),
+        ("S4_14_grupos_e_dialise", "two_part_model_14g", "S4a: 14 Grupos Cardiometabólicos", "CEAF Cardioprotetor (Base)"),
+        ("S4_14_grupos_e_dialise", "two_part_model_cv_mais_dialise", "S4b: Gasto CV + Diálise (sia_at)", "CEAF Cardioprotetor (Base)"),
+    ]
+    for s_key, tp_key, s_label, termo_alvo in sens_tp_cfg:
+        s_blk = sens.get(s_key, {})
+        tp_s = s_blk.get(tp_key, {}) if isinstance(s_blk, dict) else {}
+        if not tp_s:
+            continue
+        park_s = tp_s.get("teste_de_park_modificado", {})
+        p1_s = tp_s.get("parte_1_logit", {})
+        if park_s or p1_s:
+            linhas_spec.append(
+                {
+                    "Modelo / Etapa": s_label,
+                    "Teste / Métrica": "Park Modificado e Parte 1 AUC",
+                    "Estatística": (
+                        f"lambda = {fmt_dec(float(park_s.get('lambda_estimado', 0.0)), 4)} | "
+                        f"AUC {fmt_dec(float(p1_s.get('auc_roc_in_sample', 0.0)), 4)}"
+                    ),
+                    "p-valor": fmt_pvalor(park_s.get("testes_hipotese", {}).get("gamma_lambda_2", {}).get("p_valor")),
+                    "Interpretação": (
+                        f"{park_s.get('familia_glm_selecionada', 'N/D')} | "
+                        f"N = {fmt_int(int(tp_s.get('n_total', 0)))}"
+                    ),
+                }
+            )
+        for g in tp_s.get("efeitos_marginais_g_computation", []):
+            if not isinstance(g, dict):
+                continue
+            if str(g.get("termo", "")) not in (termo_alvo, "DRC ou Dialise (Base)", "Insuficiencia Cardiaca (I50)"):
+                continue
+            termo_raw = str(g["termo"])
+            linhas_mod.append(
+                {
+                    "Modelo / Subgrupo": f"Sensibilidade {s_label}",
+                    "Variável / Contraste": _ROTULOS_TERMOS_JSON.get(termo_raw, termo_raw),
+                    "Estimativa": fmt_brl(float(g["efeito_marginal_combinado_reais"]), 2),
+                    "IC 95%": _formatar_ic(g.get("ic95_inf_reais"), g.get("ic95_sup_reais"), 2, prefixo="R$ "),
+                    "p-valor": fmt_pvalor(g.get("p_valor")),
+                    "Observação": f"Two-Part {tp_s.get('desfecho', '')}",
+                }
+            )
+
+    s2_tr = sens.get("S2_subamostra_sobreviventes", {}).get("transicao_bienal", {})
+    if s2_tr:
+        linhas_mod.append(
+            {
+                "Modelo / Subgrupo": "Sensibilidade S2: Subamostra Sobreviventes",
+                "Variável / Contraste": "Taxa de Persistência Top 5% sem óbitos",
+                "Estimativa": fmt_pct(float(s2_tr["taxa_persistencia_pct"]), 2),
+                "IC 95%": "N/A",
+                "p-valor": "N/A",
+                "Observação": f"Regressão à média: {fmt_pct(float(s2_tr['taxa_regressao_media_pct']), 2)} (n={fmt_int(int(s2_tr['n_total']))})",
+            }
+        )
+
+    s3_tr = sens.get("S3_subamostra_rastreavel", {}).get("transicao_bienal", {})
+    if s3_tr:
+        linhas_mod.append(
+            {
+                "Modelo / Subgrupo": "Sensibilidade S3: Subamostra Rastreável",
+                "Variável / Contraste": "Taxa de Persistência Top 5% (ativos 24-25)",
+                "Estimativa": fmt_pct(float(s3_tr["taxa_persistencia_pct"]), 2),
+                "IC 95%": "N/A",
+                "p-valor": "N/A",
+                "Observação": f"Regressão à média: {fmt_pct(float(s3_tr['taxa_regressao_media_pct']), 2)} (n={fmt_int(int(s3_tr['n_total']))})",
+            }
+        )
+
+    s5 = sens.get("S5_subcoorte_imc_mnar", {})
+    if isinstance(s5, dict) and s5:
+        tp_s5 = s5.get("two_part_model_gasto_cv", {})
+        l_ent_s5 = s5.get("logit_entrada_top5_incidente", {})
+        l_obt_s5 = s5.get("logit_obito_hosp_cv", {})
+        if tp_s5:
+            park_s5 = tp_s5.get("teste_de_park_modificado", {})
+            linhas_spec.append(
+                {
+                    "Modelo / Etapa": "S5: Subcoorte IMC (sia_am MNAR)",
+                    "Teste / Métrica": "Park Modificado e AUC-ROC",
+                    "Estatística": (
+                        f"lambda = {fmt_dec(float(park_s5.get('lambda_estimado', 0.0)), 4)} | "
+                        f"AUC Top5% {fmt_dec(float(l_ent_s5.get('auc_roc_in_sample', 0.0)), 4)} | "
+                        f"AUC Óbito {fmt_dec(float(l_obt_s5.get('auc_roc_in_sample', 0.0)), 4)}"
+                    ),
+                    "p-valor": fmt_pvalor(park_s5.get("testes_hipotese", {}).get("poisson_lambda_1", {}).get("p_valor")),
+                    "Interpretação": f"{park_s5.get('familia_glm_selecionada', 'Poisson')} | n = {fmt_int(int(s5['n_subcoorte_imc']))} (sem imputação)",
+                }
+            )
+            for g in tp_s5.get("efeitos_marginais_g_computation", []):
+                if not isinstance(g, dict):
+                    continue
+                termo_raw = str(g["termo"])
+                linhas_mod.append(
+                    {
+                        "Modelo / Subgrupo": "Sensibilidade S5: Subcoorte IMC (MNAR sia_am)",
+                        "Variável / Contraste": _ROTULOS_TERMOS_JSON.get(termo_raw, termo_raw),
+                        "Estimativa": fmt_brl(float(g["efeito_marginal_combinado_reais"]), 2),
+                        "IC 95%": _formatar_ic(g.get("ic95_inf_reais"), g.get("ic95_sup_reais"), 2, prefixo="R$ "),
+                        "p-valor": fmt_pvalor(g.get("p_valor")),
+                        "Observação": f"n = {fmt_int(int(s5['n_subcoorte_imc']))} usuários sia_am",
+                    }
+                )
+
+    df_bia, df_bps = construir_tabelas_bia_bps(resultados)
+    for _, r in df_bia.iterrows():
+        linhas_mod.append(
+            {
+                "Modelo / Subgrupo": "Sensibilidade S6: Impacto Orçamentário (BIA)",
+                "Variável / Contraste": f"Redução {r['Redução Incidente Top 5%']} nos incidentes Top 5%",
+                "Estimativa": r["Economia Líquida vs. Estável (R$)"],
+                "IC 95%": f"Bruta: {r['Economia Bruta (R$)']}",
+                "p-valor": "N/A",
+                "Observação": f"{r['Entrantes Evitados (N)']} evitados ({r['% do Gasto CV 24-25']} do gasto CV)",
+            }
+        )
+    for _, r in df_bps.iterrows():
+        linhas_mod.append(
+            {
+                "Modelo / Subgrupo": "Sensibilidade S6: Valoração BPS Dapagliflozina (1A)",
+                "Variável / Contraste": f"{r['Cenário de Preço (Dapagliflozina 1A)']} ({r['Custo Mensal (R$)']}/mês)",
+                "Estimativa": r["Imputado Seg. 24-25 (R$)"],
+                "IC 95%": f"IC I50: {r['Imputado IC I50 24-25 (R$)']}",
+                "p-valor": "N/A",
+                "Observação": f"{r['Acréscimo sobre CV Nativo']} sobre CV nativo ({r['Referência Externa']})",
+            }
+        )
+
+    return (
+        pd.DataFrame(linhas_spec, columns=cols_spec),
+        pd.DataFrame(linhas_mod, columns=cols_mod),
+    )
+
+
+def construir_resumos_assistenciais(
+    resumo: dict[str, Any],
+    df_traj: pd.DataFrame,
+    resultados: dict[str, Any] | None,
+    recorte_sel: str = "Geral_CV",
+    somente_ic_i50: bool = False,
+) -> list[dict[str, str]]:
+    """Constroi 3 destaques clinico-assistenciais objetivos para o topo do painel."""
+    regressao_pct = float(resumo.get("taxa_regressao_pct", 0.0))
+    persistencia_pct = float(resumo.get("taxa_persistencia_pct", 0.0))
+    taxa_entrada_pct = float(resumo.get("taxa_entrada_incidente_pct", 0.0))
+
+    inc_rows = (
+        df_traj[df_traj["trajetoria_cv"] == "Incidente_Novo_Top5"]
+        if not df_traj.empty and "trajetoria_cv" in df_traj.columns
+        else pd.DataFrame()
+    )
+    if not inc_rows.empty:
+        n_inc = int(inc_rows.iloc[0]["n_pacientes"])
+        pct_gasto_inc = float(inc_rows.iloc[0]["pct_gasto_cv_out"])
+        soma_gasto_inc = float(inc_rows.iloc[0]["soma_gasto_out_cv"])
+    else:
+        n_inc = int(resumo.get("n_incidentes_top5", 0))
+        pct_gasto_inc = 0.0
+        soma_gasto_inc = 0.0
+
+    res_dict = resultados if isinstance(resultados, dict) else {}
+    traj_desc = res_dict.get("descritiva_e_dinamica_temporal", {}).get(
+        "linha_de_base_e_desfechos_por_trajetoria", {}
+    )
+    ceaf_inc_pct = float(
+        traj_desc.get("Incidente_Novo_Top5", {})
+        .get("variaveis_clinicas_assistenciais_ceaf_base", {})
+        .get("base_ceaf_qualquer_cv", {})
+        .get("pct", 9.3)
+    )
+
+    m3 = res_dict.get("modelo_3_farmacoeconomia_subgrupos", {})
+    ato_clop = (
+        m3.get("subgrupo_doenca_isquemica_i20_i25", {})
+        .get("robustez_iptw", {})
+        .get("base_ceaf_clopid", {})
+        .get("sensibilidade_overlap_weights_ato", {})
+    )
+    or_clop_top5 = float(ato_clop.get("entrada_top5_incidente", {}).get("or_ajustada", 0.2259))
+    or_clop_obt = float(ato_clop.get("obito_hosp_cv", {}).get("or_ajustada", 0.3985))
+    gasto_clop = float(
+        ato_clop.get("gasto_cv_two_part", {}).get("efeito_marginal_combinado_reais", -1974.16)
+    )
+
+    ato_sacub = (
+        m3.get("subgrupo_insuficiencia_cardiaca_i50", {})
+        .get("robustez_iptw", {})
+        .get("base_ceaf_sacub", {})
+        .get("sensibilidade_overlap_weights_ato", {})
+    )
+    or_sacub_top5 = float(ato_sacub.get("entrada_top5_incidente", {}).get("or_ajustada", 0.7968))
+    or_sacub_obt = float(ato_sacub.get("obito_hosp_cv", {}).get("or_ajustada", 0.8256))
+
+    econ_inc = float(
+        res_dict.get("sensibilidades_obrigatorias", {})
+        .get("S6_impacto_orcamentario_e_bps", {})
+        .get("linha_de_base_incidentes", {})
+        .get("economia_potencial_por_incidente_evitado_reais", 25008.09)
+    )
+
+    if recorte_sel == "Geral_CV":
+        ceaf_obs = f"apenas {fmt_pct(ceaf_inc_pct, 1)} usavam CEAF cardioprotetor na linha de base"
+    else:
+        ceaf_obs = (
+            f"na coorte nacional, apenas {fmt_pct(ceaf_inc_pct, 1)} dos entrantes usavam CEAF na base"
+        )
+
+    cartao_1 = {
+        "titulo": "1. Regressão à Média e Novos Entrantes",
+        "destaque": (
+            f"{fmt_pct(regressao_pct, 2)} deixam o Top 5% | "
+            f"{fmt_pct(pct_gasto_inc, 2)} do gasto nos entrantes"
+        ),
+        "corpo": (
+            f"Apenas {fmt_pct(persistencia_pct, 2)} persistem no Top 5% entre biênios. "
+            f"Os {fmt_int(n_inc)} novos entrantes respondem por {fmt_pct(pct_gasto_inc, 2)} "
+            f"do gasto CV em 2024-2025 ({fmt_brl_compacto(soma_gasto_inc)}), e {ceaf_obs}."
+        ),
+        "rodape": "Olhar apenas para o gasto passado perde a grande maioria dos próximos casos graves.",
+    }
+
+    txt_clop = (
+        f"Clopidogrel em I20-I25 (ATO): OR = {fmt_dec(or_clop_top5, 4)} para Top 5%, "
+        f"OR = {fmt_dec(or_clop_obt, 4)} para óbito CV e {fmt_brl_sinal(gasto_clop, 2)} no gasto"
+    )
+    txt_sacub = (
+        f"Sacubitril/Valsartana em I50 (ATO): OR = {fmt_dec(or_sacub_top5, 4)} para Top 5% "
+        f"e OR = {fmt_dec(or_sacub_obt, 4)} para óbito CV"
+    )
+    if recorte_sel == "Coracao_IC_I30_I52":
+        sub_label = "I50" if somente_ic_i50 else "I30-I52 / I50"
+        destaque_2 = f"Sacubitril (I50): OR {fmt_dec(or_sacub_top5, 4)} | Clopidogrel (I20-I25): OR {fmt_dec(or_clop_top5, 4)}"
+        corpo_2 = f"No foco {sub_label}, destaque para {txt_sacub}. Em paralelo, {txt_clop}."
+    else:
+        destaque_2 = f"Clopidogrel (I20-I25): OR {fmt_dec(or_clop_top5, 4)} | Sacubitril (I50): OR {fmt_dec(or_sacub_top5, 4)}"
+        corpo_2 = f"Em subgrupos homogêneos equilibrados no estimador ATO: {txt_clop}. Além disso, {txt_sacub}."
+
+    cartao_2 = {
+        "titulo": "2. Onde Agir com Maior Retorno Clínico-Econômico",
+        "destaque": destaque_2,
+        "corpo": corpo_2,
+        "rodape": "Terapia cardioprotetora no CEAF reduz desfecho crítico e pressão hospitalar.",
+    }
+
+    cartao_3 = {
+        "titulo": "3. Tradução Prática para o SUS",
+        "destaque": "Rastrear risco antes da 1ª internação de alto custo",
+        "corpo": (
+            f"Em vez de focar apenas no gasto passado, equipes devem buscar os {fmt_int(n_inc)} "
+            f"futuros super-utilizadores ({fmt_pct(taxa_entrada_pct, 1)} dos não-Top5 do recorte) "
+            f"por sinais basais (UPA >= 3x, internação prévia, IC/isquemia/DRC e lacuna de CEAF; "
+            f"potencial de {fmt_brl(econ_inc, 0)} por incidente evitado)."
+        ),
+        "rodape": "Navegação ambulatorial ativa substitui reinternação evitável de alta complexidade.",
+    }
+
+    return [cartao_1, cartao_2, cartao_3]
+
+
+def construir_cartoes_econometricos(resultados: dict[str, Any]) -> list[dict[str, str]]:
+    """Traduz os principais resultados econometricos em 3 cartoes executivos."""
+    m1 = resultados.get("modelo_1_trajetorias_e_incidencia", {})
+    m1_val = m1.get("logit_binario_entrada_incidente_top5", {}).get(
+        "validacao_fora_da_amostra_70_30", {}
+    )
+    auc_teste = float(m1_val.get("auc_roc_teste", 0.7059))
+    brier_teste = float(m1_val.get("brier_score_teste", 0.0453))
+
+    m2 = resultados.get("modelo_2_two_part_gasto_cv", {})
+    park = m2.get("teste_de_park_modificado", {})
+    preg = m2.get("teste_de_pregibon", {})
+    lambda_park = float(park.get("lambda_estimado", 1.8449))
+    familia_park = str(park.get("familia_glm_selecionada", "Gamma (lambda=2)"))
+    eta2_preg = float(preg.get("eta_hat2_coef", -0.0627))
+    p_preg = preg.get("eta_hat2_p_valor")
+
+    m3 = resultados.get("modelo_3_farmacoeconomia_subgrupos", {})
+    rob_clop = (
+        m3.get("subgrupo_doenca_isquemica_i20_i25", {})
+        .get("robustez_iptw", {})
+        .get("base_ceaf_clopid", {})
+    )
+    rob_sacub = (
+        m3.get("subgrupo_insuficiencia_cardiaca_i50", {})
+        .get("robustez_iptw", {})
+        .get("base_ceaf_sacub", {})
+    )
+    max_smd_ato = max(
+        float(rob_clop.get("balanco_covariaveis_smd", {}).get("max_smd_depois_ato", 0.0)),
+        float(rob_sacub.get("balanco_covariaveis_smd", {}).get("max_smd_depois_ato", 0.0)),
+    )
+    max_smd_antes = max(
+        float(rob_clop.get("balanco_covariaveis_smd", {}).get("max_smd_antes", 1.1341)),
+        float(rob_sacub.get("balanco_covariaveis_smd", {}).get("max_smd_antes", 0.7797)),
+    )
+    or_clop_top5 = float(
+        rob_clop.get("sensibilidade_overlap_weights_ato", {})
+        .get("entrada_top5_incidente", {})
+        .get("or_ajustada", 0.2259)
+    )
+    or_clop_obt = float(
+        rob_clop.get("sensibilidade_overlap_weights_ato", {})
+        .get("obito_hosp_cv", {})
+        .get("or_ajustada", 0.3985)
+    )
+    gasto_clop = float(
+        rob_clop.get("sensibilidade_overlap_weights_ato", {})
+        .get("gasto_cv_two_part", {})
+        .get("efeito_marginal_combinado_reais", -1974.16)
+    )
+    or_sacub_top5 = float(
+        rob_sacub.get("sensibilidade_overlap_weights_ato", {})
+        .get("entrada_top5_incidente", {})
+        .get("or_ajustada", 0.7968)
+    )
+    or_sacub_obt = float(
+        rob_sacub.get("sensibilidade_overlap_weights_ato", {})
+        .get("obito_hosp_cv", {})
+        .get("or_ajustada", 0.8256)
+    )
+
+    sens = resultados.get("sensibilidades_obrigatorias", {})
+    n_coorte = int(resultados.get("descritiva_e_dinamica_temporal", {}).get("n_coorte", 460627))
+    s2_tr = sens.get("S2_subamostra_sobreviventes", {}).get("transicao_bienal", {})
+    s3_tr = sens.get("S3_subamostra_rastreavel", {}).get("transicao_bienal", {})
+    n_s2 = int(s2_tr.get("n_total", 443135))
+    reg_s2 = float(s2_tr.get("taxa_regressao_media_pct", 93.95))
+    n_s3 = int(s3_tr.get("n_total", 443302))
+    pers_s3 = float(s3_tr.get("taxa_persistencia_pct", 8.01))
+    pct_rastreavel = (100.0 * n_s3 / n_coorte) if n_coorte > 0 else 96.24
+
+    return [
+        {
+            "titulo": "1. Acesso CEAF e Subgrupos Homogêneos",
+            "destaque": f"Overlap Weights (ATO): max SMD = {fmt_dec(max_smd_ato, 4)}",
+            "corpo": (
+                f"Equilíbrio exato de covariáveis (SMD basal até {fmt_dec(max_smd_antes, 3)} zerado para "
+                f"{fmt_dec(max_smd_ato, 4)}; 100% < 0,10). Clopidogrel em I20-I25: OR {fmt_dec(or_clop_top5, 4)} "
+                f"(Top 5%), OR {fmt_dec(or_clop_obt, 4)} (óbito CV) e {fmt_brl_sinal(gasto_clop, 2)}. "
+                f"Sacubitril/Valsartana em I50: OR {fmt_dec(or_sacub_top5, 4)} (Top 5%) e "
+                f"OR {fmt_dec(or_sacub_obt, 4)} (óbito CV)."
+            ),
+            "rodape": "Comparação estratificada por indicação reduz confundimento por gravidade.",
+        },
+        {
+            "titulo": "2. Rigor Econométrico Validado Empiricamente",
+            "destaque": (
+                f"Park lambda = {fmt_dec(lambda_park, 4)} ({familia_park.split(' ')[0]}) | "
+                f"AUC-ROC = {fmt_dec(auc_teste, 4)}"
+            ),
+            "corpo": (
+                f"Two-Part GLM validado pelo Teste de Park Modificado (lambda = {fmt_dec(lambda_park, 4)}, "
+                f"{familia_park}, EP cluster UF) e Teste de Pregibon (eta^2 = {fmt_dec(eta2_preg, 4)}, "
+                f"p {fmt_pvalor(p_preg)}). Logit em holdout 70/30 atingiu AUC-ROC = {fmt_dec(auc_teste, 4)} "
+                f"e Brier = {fmt_dec(brier_teste, 4)}."
+            ),
+            "rodape": "Zero vazamento temporal: covariáveis 2022-2023 e desfechos 2024-2025.",
+        },
+        {
+            "titulo": "3. Consistência nas 6 Sensibilidades (S1-S6)",
+            "destaque": f"Rastreáveis 24-25: {fmt_pct(pct_rastreavel, 2)} (n = {fmt_int(n_s3)})",
+            "corpo": (
+                f"Resultados mantidos após censura por óbito (S1 custo/mês vivo; S2 sobreviventes "
+                f"n = {fmt_int(n_s2)}, regressão {fmt_pct(reg_s2, 2)}), subamostra rastreável "
+                f"(S3: {fmt_pct(pct_rastreavel, 2)}, persistência {fmt_pct(pers_s3, 2)}), 14 grupos + diálise (S4), "
+                f"IMC sem imputação (S5 MNAR) e BIA/BPS (S6)."
+            ),
+            "rodape": "Explore todas as 25 checagens e 127 estimativas nas abas técnicas abaixo.",
+        },
+    ]
+
+
+def _renderizar_cartoes_destaque(cartoes: list[dict[str, str]]) -> None:
+    """Renderiza grade de 3 cartoes executivos com borda e hierarquia clara."""
+    if not cartoes:
+        return
+    cols = st.columns(len(cartoes))
+    for col, cartao in zip(cols, cartoes):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"**{cartao['titulo']}**")
+                st.markdown(f":blue[**{cartao['destaque']}**]")
+                st.markdown(cartao["corpo"])
+                st.caption(cartao["rodape"])
+
+
+@st.cache_data(show_spinner=False)
+def _carregar_metadados() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None]:
+    """Carrega opcoes de filtros, dicionario e resultados estatisticos opcionais."""
+    opcoes = obter_opcoes_filtros(CUBO_PATH)
+    dicionario = carregar_dicionario()
+    resultados = carregar_resultados_estatisticos()
+    return opcoes, dicionario, resultados
+
+
+def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
+    """Exibe 3 cartoes executivos e 4 abas tecnicas sem despejar JSON bruto."""
+    st.subheader("5. Evidência Econométrica Ajustada (Entrega A)")
+    if not resultados:
+        st.info(
+            "Aguardando publicação de dados/deploy/resultados_estatisticos.json pelo módulo analítico "
+            "(src/analytics/). Assim que o arquivo for copiado para dados/deploy/, esta seção exibirá "
+            "automaticamente os testes de especificação (Teste de Park Modificado, Pregibon, AUC-ROC, Brier) "
+            "e as estimativas do Logit Multinomial, Modelo em Duas Partes e análises estratificadas em I20-I25 e I50."
+        )
+        return
+
+    df_spec, df_mod = construir_tabelas_econometricas(resultados)
+    if df_spec.empty and df_mod.empty:
+        st.info(
+            "Arquivo resultados_estatisticos.json carregado, mas sem chaves padrão de especificação ou modelos. "
+            "Verifique o esquema esperado em dados/deploy/resultados_estatisticos.json."
+        )
+        return
+
+    cartoes_econ = construir_cartoes_econometricos(resultados)
+    _renderizar_cartoes_destaque(cartoes_econ)
+
+    df_m1_m2 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith(("Modelo 1", "Modelo 2"))]
+    df_m3 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith("Subgrupo ")]
+    df_sens = df_mod[df_mod["Modelo / Subgrupo"].str.startswith("Sensibilidade ")]
+
+    tab_spec, tab_m12, tab_m3, tab_sens = st.tabs(
+        [
+            f"5.1 Especificação e Validação ({len(df_spec)})",
+            f"5.2 Logit e Two-Part ({len(df_m1_m2)})",
+            f"5.3 Subgrupos I20-I25 e I50 ({len(df_m3)})",
+            f"5.4 Sensibilidades S1-S6 ({len(df_sens)})",
+        ]
+    )
+    with tab_spec:
+        st.caption(
+            "Testes formais de especificação empírica (Park Modificado, Pregibon, holdout 70/30 AUC-ROC/Brier e balanço SMD em IPTW/ATO)."
+        )
+        st.dataframe(df_spec, use_container_width=True, hide_index=True, height=380)
+    with tab_m12:
+        st.caption(
+            "Efeitos marginais médios (AME) do Logit Multinomial, razões de chance (OR) do Logit Binário e efeitos em reais via Two-Part G-computation."
+        )
+        st.dataframe(df_m1_m2, use_container_width=True, hide_index=True, height=380)
+    with tab_m3:
+        st.caption(
+            "Farmacoeconomia estratificada por indicação clínica (I20-I25 e I50) comparando modelo multivariado, IPTW e Overlap Weights (ATO)."
+        )
+        st.dataframe(df_m3, use_container_width=True, hide_index=True, height=380)
+    with tab_sens:
+        st.caption(
+            "Sensibilidades obrigatórias S1-S6: custo por mês vivo, sobreviventes, rastreáveis 24-25, 14 grupos + diálise, IMC (MNAR), BIA e BPS."
+        )
+        st.dataframe(df_sens, use_container_width=True, hide_index=True, height=380)
+
+
+def _renderizar_glossario_e_limites(dicionario: dict[str, Any]) -> None:
+    """Exibe glossario, metodologia Nexus e limitacoes declaradas."""
+    with st.expander("6. Glossário, Metodologia Nexus e Limitações Estruturais do SIH/SIA", expanded=False):
+        st.markdown(f"**Fonte da Coorte:** {dicionario.get('citacao_obrigatoria', 'Oliveira et al., Pharmacoepidemiol Drug Saf. 2026;35(6):e70391.')}")
+        st.markdown(f"**Higiene Temporal e Anti-Leakage:** {dicionario.get('regra_anti_leakage', '')}")
+
+        st.markdown("**Limitações Estruturais Declaradas**")
+        for item in dicionario.get("limitacoes_declaradas", []):
+            st.markdown(f"- {item}")
+
+        col_d1, col_d2 = st.columns(2)
+        with col_d1:
+            st.markdown("**Dimensões do Cubo**")
+            dims = dicionario.get("dimensoes", {})
+            if dims:
+                st.dataframe(
+                    pd.DataFrame([{"Variável": k, "Definição": v} for k, v in dims.items()]),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+        with col_d2:
+            st.markdown("**Métricas Agregadas**")
+            mets = dicionario.get("metricas", {})
+            if mets:
+                st.dataframe(
+                    pd.DataFrame([{"Métrica": k, "Definição": v} for k, v in mets.items()]),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+
+def _renderizar_contexto_pecot() -> None:
+    """Exibe contexto fiscal do SUS, hipoteses H1/H2 e estrutura PECOT no topo."""
+    with st.expander(
+        "Contexto Fiscal, Hipóteses Iniciais (H1 e H2) e Pergunta PECOT",
+        expanded=True,
+    ):
+        col_ctx1, col_ctx2 = st.columns([1.05, 1.25])
+        with col_ctx1:
+            with st.container(border=True):
+                st.markdown("**Restrição Fiscal do SUS e Origem da Dúvida**")
+                st.markdown(
+                    "- **Restrição orçamentária:** Sob o Teto de Gastos (EC nº 95/2016) e o "
+                    "Novo Arcabouço Fiscal (LC nº 200/2023), a compressão do crescimento real das "
+                    "despesas primárias torna prioritário evitar internações cardiovasculares "
+                    "preveníveis, liberando orçamento finito para cuidado ambulatorial oportuno "
+                    "(custo de oportunidade orçamentário)."
+                )
+                st.markdown(
+                    "- **Dúvida inicial:** Focar o orçamento apenas em quem já está no Top 5% de "
+                    "gasto hoje (foto estática) resolve o custo futuro, ou o gasto do próximo biênio "
+                    "vem de novos casos agudos que hoje estão sem proteção ambulatorial?"
+                )
+                st.markdown("**Hipóteses Iniciais (H1 e H2)**")
+                st.markdown(
+                    "- **H1 (Regressão à média):** A maioria do Top 5% atual é transitória; a maior "
+                    "fração do gasto futuro nasce de novos entrantes incidentes vindos dos 95% de "
+                    "menor custo."
+                )
+                st.markdown(
+                    "- **H2 (Sinal de acesso ao CEAF):** A adesão à assistência farmacêutica "
+                    "especializada (CEAF) associa-se à redução de internações extremas e óbito "
+                    "intra-hospitalar nos estratos coronariano (`I20-I25`) e insuficiência cardíaca "
+                    "(`I50`)."
+                )
+        with col_ctx2:
+            with st.container(border=True):
+                st.markdown("**Pergunta Estruturada (PECOT)**")
+                st.markdown(
+                    "- **P (População):** `460.627` adultos (idade >= 18 anos) da coorte Nexus "
+                    "Cardiometabólico ativos no biênio de linha de base (`2022-2023`) e vivos até "
+                    "`31/12/2023`."
+                )
+                st.markdown(
+                    "- **E (Exposição):** Fatores basais (`2022-2023`) "
+                    "clínicos, assistenciais (UPA >= 3x, cardiologista, ecocardiograma), equidade "
+                    "(região/UF, raça/cor) e acesso a terapias cardioprotetoras no CEAF (`sia_am`: "
+                    "Dapagliflozina, Sacubitril/Valsartana, Atorvastatina, Clopidogrel) estratificadas "
+                    "em `I20-I25` e `I50`."
+                )
+                st.markdown(
+                    "- **C (Comparação):** Quatro trajetórias econômicas longitudinais "
+                    "(`Persistente_Top5`, `Incidente_Novo_Top5`, `Transitorio_Saiu`, "
+                    "`Estavel_Baixo_Custo`) pelo percentil 95 do gasto CV (`I00-I99`), além de uso "
+                    "vs. não uso de CEAF dentro de `I20-I25` e `I50`."
+                )
+                st.markdown(
+                    "- **O (Desfecho / Outcome):** (1) Transição ou permanência no Top 5% de gasto "
+                    "CV; (2) gasto cardiovascular longitudinal (R$, pagador SUS); (3) mortalidade "
+                    "intra-hospitalar CV (`2024-2025`)."
+                )
+                st.markdown(
+                    "- **T (Tempo):** Separação temporal estrita contra data leakage: linha de base "
+                    "(`2022-2023`) para seguimento prospectivo (`2024-2025`), complementada por série "
+                    "anual (`2022` a `2025`)."
+                )
+
+
+def main() -> None:
+    """Renderiza o fluxo narrativo unico do Dashboard Study-a-thon 2026."""
+    st.set_page_config(
+        page_title="Study-a-thon 2026 | Super-Utilizadores Cardiovasculares no SUS",
+        layout="wide",
+    )
+
+    if not CUBO_PATH.exists():
+        st.error(
+            f"Cubo analítico não encontrado em {CUBO_PATH}. "
+            "Execute python src/dashboard/gerar_cubo.py antes de iniciar o dashboard."
+        )
+        st.stop()
+
+    opcoes, dicionario, resultados = _carregar_metadados()
+
+    # --- Sidebar de Filtros ---
+    with st.sidebar:
+        st.header("Filtros Demográficos e Regionais")
+        if st.button("Limpar filtros (Brasil)", use_container_width=True):
+            for key in ("filtro_regiao", "filtro_uf", "filtro_faixa", "filtro_sexo", "filtro_raca"):
+                st.session_state[key] = []
+            st.rerun()
+
+        regioes_sel = st.multiselect(
+            "Macrorregião de Residência",
+            options=opcoes["regiao_res"],
+            default=[],
+            key="filtro_regiao",
+        )
+        if regioes_sel:
+            ufs_disp = sorted(
+                {uf for reg in regioes_sel for uf in opcoes["uf_por_regiao"].get(reg, [])}
+            )
+        else:
+            ufs_disp = opcoes["uf_res"]
+
+        ufs_sel = st.multiselect(
+            "UF de Residência",
+            options=ufs_disp,
+            default=[],
+            key="filtro_uf",
+        )
+        faixas_sel = st.multiselect(
+            "Faixa Etária",
+            options=opcoes["faixa_etaria"],
+            default=[],
+            key="filtro_faixa",
+        )
+        sexos_sel = st.multiselect(
+            "Sexo",
+            options=opcoes["sexo"],
+            default=[],
+            key="filtro_sexo",
+        )
+        racas_sel = st.multiselect(
+            "Raça/Cor",
+            options=opcoes["raca_cor"],
+            default=[],
+            format_func=lambda k: ROTULOS_RACA_COR.get(k, k),
+            key="filtro_raca",
+        )
+        st.caption(
+            "Leitura exclusiva de dados/deploy/ via DuckDB e Parquet (< 1s). "
+            "Filtros vazios representam todo o Brasil."
+        )
+
+    # --- Cabecalho Clinico Explicito + Seletor Principal no Topo ---
+    st.title("Super-Utilizadores Cardiovasculares no SUS: Persistência, Regressão à Média e Lacuna Terapêutica")
+    st.markdown(
+        "**Objetivo Clínico (PECOT):** Em adultos ativos da coorte Nexus Cardiometabólico vivos ao final de 2023 "
+        "(N = 460.627), mensurar a persistência versus regressão à média no Top 5% de gasto cardiovascular (2022-2023 vs. 2024-2025), "
+        "identificar os determinantes de novos entrantes incidentes e avaliar o impacto da lacuna de terapias cardioprotetoras no CEAF."
+    )
+    _renderizar_contexto_pecot()
+
+    col_sel1, col_sel2 = st.columns([3, 1.5])
+    with col_sel1:
+        recorte_sel = st.radio(
+            "Recorte Clínico Principal",
+            options=list(RECORTES_CLINICOS.keys()),
+            format_func=lambda k: RECORTES_CLINICOS[k],
+            horizontal=True,
+        )
+    with col_sel2:
+        somente_ic_i50 = False
+        if recorte_sel == "Coracao_IC_I30_I52":
+            somente_ic_i50 = st.checkbox(
+                "Focar somente Insuficiência Cardíaca (CID-10 I50)",
+                value=False,
+            )
+
+    filtros = FiltrosCubo(
+        recorte_clinico=recorte_sel,
+        somente_ic_i50=somente_ic_i50,
+        regioes=tuple(regioes_sel),
+        ufs=tuple(ufs_sel),
+        faixas_etarias=tuple(faixas_sel),
+        sexos=tuple(sexos_sel),
+        racas_cores=tuple(racas_sel),
+    )
+
+    resumo = consultar_resumo_kpis(filtros)
+    n_pac = int(resumo["n_pacientes"])
+    if n_pac == 0:
+        st.warning("Nenhum paciente encontrado para a combinação de filtros atual.")
+        _renderizar_glossario_e_limites(dicionario)
+        return
+
+    titulo_recorte = "Insuficiência Cardíaca (I50)" if (recorte_sel == "Coracao_IC_I30_I52" and somente_ic_i50) else RECORTES_CLINICOS[recorte_sel]
+    regiao_anual = regioes_sel[0] if len(regioes_sel) == 1 and not ufs_sel else "Brasil"
+    df_traj = consultar_trajetorias(filtros)
+
+    # --- Bloco: Mensagem Assistencial Principal (topo, antes dos KPIs) ---
+    st.markdown("### Mensagem Assistencial Principal")
+    resumos_assistenciais = construir_resumos_assistenciais(
+        resumo=resumo,
+        df_traj=df_traj,
+        resultados=resultados,
+        recorte_sel=recorte_sel,
+        somente_ic_i50=somente_ic_i50,
+    )
+    _renderizar_cartoes_destaque(resumos_assistenciais)
+
+    # --- 4 KPI Cards com Denominador Explicito ---
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        pct_ativos = 100.0 * resumo["n_ativos_2425"] / n_pac if n_pac > 0 else 0.0
+        st.metric(
+            label="Pacientes no Recorte (2022-2025)",
+            value=fmt_int(n_pac),
+            delta=f"{fmt_pct(pct_ativos)} ativos em 2024-2025 ({fmt_int(resumo['n_ativos_2425'])} / {fmt_int(n_pac)})",
+            delta_color="off",
+        )
+    with k2:
+        st.metric(
+            label="Persistência no Top 5% CV",
+            value=fmt_pct(float(resumo["taxa_persistencia_pct"])),
+            delta=(
+                f"{fmt_int(resumo['n_persistentes_top5'])} / {fmt_int(resumo['n_top5_base'])} do Top 5% basal | "
+                f"Regressão: {fmt_pct(float(resumo['taxa_regressao_pct']))}"
+            ),
+            delta_color="off",
+        )
+    with k3:
+        rotulo_quantil = "Quantil exato" if resumo["fonte_quantil"] == "exato" else "Quantil ponderado"
+        valor_gasto_kpi = fmt_brl_compacto(float(resumo["soma_gasto_out"]))
+        if recorte_sel == "Geral_CV":
+            detalhe_gasto = (
+                f"Mediana {fmt_brl(float(resumo['mediana_gasto_out']), 0)} "
+                f"(IIQ {fmt_brl(float(resumo['iiq_gasto_out']), 0)}, {rotulo_quantil}) | "
+                f"{fmt_pct(float(resumo['pct_sih_out']))} SIH"
+            )
+        else:
+            detalhe_gasto = (
+                f"CV total subgrupo: {fmt_brl_compacto(float(resumo['soma_gasto_out_cv']))} | "
+                f"Mediana recorte {fmt_brl(float(resumo['mediana_gasto_out']), 0)} ({rotulo_quantil})"
+            )
+        st.metric(
+            label=f"Gasto no Seguimento 2024-2025 ({titulo_recorte.split('(')[0].strip()})",
+            value=valor_gasto_kpi,
+            delta=detalhe_gasto,
+            delta_color="off",
+        )
+    with k4:
+        st.metric(
+            label="Mortalidade Intra-Hospitalar CV (2024-2025)",
+            value=fmt_pct(float(resumo["taxa_mortalidade_cv_pct"]), 2),
+            delta=(
+                f"{fmt_int(resumo['n_obitos_cv_2425'])} óbitos / {fmt_int(n_pac)} pac | "
+                f"{fmt_dec(float(resumo['int_por_100_pac']), 1)} AIHs por 100 pac"
+            ),
+            delta_color="off",
+        )
+
+    st.caption(
+        f"Recorte ativo: {titulo_recorte} | Top 5% basal: {fmt_int(resumo['n_top5_base'])} pacientes | "
+        f"Novos entrantes incidentes no Top 5% em 2024-2025: {fmt_int(resumo['n_incidentes_top5'])} "
+        f"({fmt_pct(float(resumo['taxa_entrada_incidente_pct']))} dos não-Top5 basais) | "
+        f"Diárias de UTI CV: {fmt_int(resumo['n_diarias_uti_cv_2425'])}"
+    )
+
+    # --- Dados agregados para graficos ---
+    df_pareto = consultar_pareto_distribuicao(recorte_sel, regiao=regiao_anual, somente_ic_i50=somente_ic_i50)
+    df_anual = consultar_curva_anual_persistencia(recorte_sel, regiao=regiao_anual, somente_ic_i50=somente_ic_i50)
+
+    # --- Secao 1: Pareto e Composicao SIH vs SIA ---
+    st.subheader("1. Concentração Pareto e Composição do Gasto (Hospitalar vs. Ambulatorial)")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.plotly_chart(construir_grafico_pareto(df_pareto, titulo_recorte, regiao_anual), use_container_width=True)
+    with c2:
+        st.plotly_chart(construir_grafico_composicao_sih_sia(df_traj), use_container_width=True)
+
+    # --- Secao 2: Dinamica das 4 Trajetorias ---
+    st.subheader("2. Dinâmica das 4 Trajetórias: Regressão à Média, Custo e Mortalidade")
+    t1, t2 = st.columns(2)
+    with t1:
+        st.plotly_chart(construir_grafico_trajetorias_gasto(df_traj), use_container_width=True)
+    with t2:
+        st.plotly_chart(construir_grafico_trajetorias_mortalidade(df_traj), use_container_width=True)
+
+    if not df_traj.empty:
+        df_traj_tab = pd.DataFrame(
+            {
+                "Trajetória": df_traj["trajetoria_cv"].map(lambda k: ROTULOS_TABELA_TRAJ.get(k, str(k))),
+                "Pacientes (N)": df_traj["n_pacientes"].map(fmt_int),
+                "% Coorte": df_traj["pct_pacientes"].map(lambda v: fmt_pct(v, 2)),
+                "Gasto Médio Base CV": df_traj["gasto_medio_base_cv"].map(lambda v: fmt_brl(v, 0)),
+                "Gasto Médio 24-25 CV": df_traj["gasto_medio_out_cv"].map(lambda v: fmt_brl(v, 0)),
+                "Mediana CV 24-25": df_traj["mediana_gasto_cv_out"].map(lambda v: fmt_brl(v, 0)),
+                "% do Gasto 24-25": df_traj["pct_gasto_cv_out"].map(lambda v: fmt_pct(v, 1)),
+                "Óbitos CV (n)": df_traj["n_obitos_cv_2425"].map(fmt_int),
+                "Mortalidade CV": df_traj["taxa_mortalidade_cv_pct"].map(lambda v: fmt_pct(v, 2)),
+                "AIHs / Pac": df_traj["int_por_paciente"].map(lambda v: fmt_dec(v, 2)),
+            }
+        )
+        st.dataframe(df_traj_tab, use_container_width=True, hide_index=True)
+
+    # --- Secao 3: Serie Anual e Comparacao Regional / Equidade / CEAF ---
+    st.subheader("3. Evolução Anual (2022-2025), Disparidades Regionais, Equidade e CEAF")
+    s1, s2 = st.columns(2)
+    with s1:
+        st.plotly_chart(construir_grafico_serie_anual(df_anual, titulo_recorte, regiao_anual), use_container_width=True)
+    with s2:
+        eixo_sel = st.selectbox(
+            "Eixo de comparação (risco incidente e mortalidade)",
+            options=list(EIXOS_EQUIDADE_REGIONAL.keys()),
+            format_func=lambda k: EIXOS_EQUIDADE_REGIONAL[k],
+            index=2,
+        )
+        df_dim = consultar_comparacao_dimensao(filtros, dimensao=eixo_sel)
+        st.plotly_chart(construir_grafico_equidade_ceaf(df_dim, eixo_sel), use_container_width=True)
+
+    # --- Secao 4: Simulador Interativo de Impacto Orcamentario ---
+    st.subheader("4. Simulador Interativo de Impacto Orçamentário no SUS")
+    sim_col1, sim_col2, sim_col3, sim_col4 = st.columns([1.8, 1, 1, 1])
+    with sim_col1:
+        estrategia_sel = st.selectbox(
+            "Estratégia de focalização do programa",
+            options=list(ESTRATEGIAS_SIMULADOR.keys()),
+            format_func=lambda k: ESTRATEGIAS_SIMULADOR[k],
+            index=0,
+        )
+    with sim_col2:
+        reducao_pct = st.slider("Redução na entrada Top 5% (%)", min_value=5, max_value=50, value=20, step=5)
+    with sim_col3:
+        custo_mensal = st.slider("Custo navegação (R$/pac/mês)", min_value=15, max_value=250, value=50, step=5)
+    with sim_col4:
+        meses_prog = st.slider("Duração do acompanhamento (meses)", min_value=6, max_value=24, value=12, step=6)
+
+    base_sim = consultar_subgrupo_simulador(filtros, estrategia_sel)
+    sim = calcular_simulacao_orcamentaria(
+        base_sim,
+        reducao_incidente_pct=float(reducao_pct),
+        custo_mensal_navegacao=float(custo_mensal),
+        meses_programa=int(meses_prog),
+    )
+
+    sc1, sc2, sc3, sc4 = st.columns(4)
+    with sc1:
+        st.metric(
+            "Público-Alvo Acompanhado",
+            fmt_int(sim["n_elegiveis_alvo"]),
+            delta=f"{fmt_int(sim['n_incidentes_esperados'])} entrantes esperados sem intervenção",
+            delta_color="off",
+        )
+    with sc2:
+        st.metric(
+            "Entrantes Top 5% Evitados",
+            fmt_int(sim["casos_top5_evitados"]),
+            delta=f"{fmt_int(sim['internacoes_evitaveis'])} internações hospitalares evitáveis",
+            delta_color="off",
+        )
+    with sc3:
+        st.metric(
+            "Economia Bruta vs. Custo",
+            fmt_brl_compacto(sim["economia_bruta"]),
+            delta=f"Custo programa: {fmt_brl_compacto(sim['custo_programa'])} (ROI {fmt_dec(sim['roi_razao'], 2)}x)",
+            delta_color="off",
+        )
+    with sc4:
+        st.metric(
+            "Economia Líquida Estimada",
+            fmt_brl_compacto(sim["economia_liquida"]),
+            delta=f"Ponto de equilíbrio: {fmt_brl(sim['custo_mensal_equilibrio'], 2)}/pac/mês",
+            delta_color="normal" if sim["economia_liquida"] >= 0 else "inverse",
+        )
+
+    st.plotly_chart(construir_grafico_simulador(sim), use_container_width=True)
+
+    if resultados:
+        df_bia, df_bps = construir_tabelas_bia_bps(resultados)
+        if not df_bia.empty or not df_bps.empty:
+            with st.expander("Referência Oficial S6: Impacto Orçamentário Global (BIA) e Sensibilidade BPS (Dapagliflozina 1A)", expanded=False):
+                s6_base = (
+                    resultados.get("sensibilidades_obrigatorias", {})
+                    .get("S6_impacto_orcamentario_e_bps", {})
+                    .get("linha_de_base_incidentes", {})
+                )
+                if s6_base:
+                    st.caption(
+                        f"Linha de base nacional (21.380 entrantes incidentes): gasto médio de "
+                        f"{fmt_brl(float(s6_base['gasto_medio_incidente_reais']), 2)} vs. "
+                        f"{fmt_brl(float(s6_base['gasto_medio_estavel_reais']), 2)} no estável "
+                        f"(economia potencial de {fmt_brl(float(s6_base['economia_potencial_por_incidente_evitado_reais']), 2)} por incidente evitado)."
+                    )
+                col_b1, col_b2 = st.columns(2)
+                with col_b1:
+                    st.markdown("**Cenários Oficiais BIA (Redução de Entrada Incidente)**")
+                    if not df_bia.empty:
+                        st.dataframe(df_bia, use_container_width=True, hide_index=True)
+                with col_b2:
+                    st.markdown("**Sensibilidade Externa BPS / CONITEC (Dapagliflozina vl_apres = 0)**")
+                    if not df_bps.empty:
+                        st.dataframe(df_bps, use_container_width=True, hide_index=True)
+
+    # --- Secao 5: Bloco Econometrico ---
+    _renderizar_bloco_econometrico(resultados)
+
+    # --- Secao 6: Glossario e Limitacoes ---
+    _renderizar_glossario_e_limites(dicionario)
+
+
+if __name__ == "__main__":
+    main()
