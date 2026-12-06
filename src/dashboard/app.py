@@ -7,6 +7,7 @@ Le exclusivamente os artefatos agregados leves em dados/deploy/ via DuckDB/Parqu
 from __future__ import annotations
 
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -294,8 +295,15 @@ def _aplicar_css_tema_claro() -> None:
             color: #0F172A !important;
         }
         [data-baseweb="select"] span,
-        [data-baseweb="select"] input {
+        [data-baseweb="select"] input,
+        [data-baseweb="input"] input,
+        input {
             color: #0F172A !important;
+            caret-color: #0F172A !important;
+        }
+        input::placeholder {
+            color: #64748B !important;
+            opacity: 1 !important;
         }
         [data-baseweb="tag"] {
             background-color: #2563EB !important;
@@ -304,10 +312,31 @@ def _aplicar_css_tema_claro() -> None:
             color: #FFFFFF !important;
         }
         button[kind="secondary"],
-        [data-testid="baseButton-secondary"] {
+        [data-testid="baseButton-secondary"],
+        [data-testid="stPopover"] button {
             background-color: #FFFFFF !important;
             color: #0F172A !important;
             border: 1px solid #CBD5E1 !important;
+        }
+        [data-testid="stPopover"] button p,
+        [data-testid="stPopover"] button span,
+        [data-testid="stPopover"] button svg {
+            color: #0F172A !important;
+            fill: #0F172A !important;
+        }
+        [data-testid="stPopoverBody"] {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 0.5rem;
+        }
+        [data-testid="stPopoverBody"] p,
+        [data-testid="stPopoverBody"] label,
+        [data-testid="stPopoverBody"] span {
+            color: #0F172A !important;
+        }
+        [data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] p {
+            color: #475569 !important;
         }
         [data-testid="stDataFrame"] {
             filter: invert(0.92) hue-rotate(180deg);
@@ -2094,35 +2123,277 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None, modo_escur
         st.dataframe(df_sens, use_container_width=True, hide_index=True, height=380)
 
 
-def _renderizar_glossario_e_limites(dicionario: dict[str, Any]) -> None:
-    """Exibe glossario, metodologia Nexus e limitacoes declaradas."""
-    with st.expander("6. Glossário, Metodologia Nexus e Limitações Estruturais do SIH/SIA", expanded=False):
-        st.markdown(f"**Fonte da Coorte:** {dicionario.get('citacao_obrigatoria', 'Oliveira et al., Pharmacoepidemiol Drug Saf. 2026;35(6):e70391.')}")
-        st.markdown(f"**Higiene Temporal e Anti-Leakage:** {dicionario.get('regra_anti_leakage', '')}")
+_TERMOS_GLOSSARIO_ESSENCIAIS: list[dict[str, str]] = [
+    {
+        "Categoria": "Sistemas e Saúde Pública",
+        "Termo / Sigla": "SUS",
+        "Explicação": (
+            "Sistema Único de Saúde: sistema nacional público, universal e gratuito do Brasil, "
+            "responsável por consultas, exames, medicamentos e internações."
+        ),
+    },
+    {
+        "Categoria": "Sistemas e Saúde Pública",
+        "Termo / Sigla": "SIH",
+        "Explicação": (
+            "Sistema de Informações Hospitalares do SUS: registra as internações hospitalares (AIH), "
+            "diárias, uso de UTI, valores pagos e óbitos ocorridos dentro do hospital."
+        ),
+    },
+    {
+        "Categoria": "Sistemas e Saúde Pública",
+        "Termo / Sigla": "SIA",
+        "Explicação": (
+            "Sistema de Informações Ambulatoriais do SUS: reúne atendimentos ambulatoriais especializados, "
+            "exames de alta complexidade, pronto atendimento e dispensação de medicamentos."
+        ),
+    },
+    {
+        "Categoria": "Sistemas e Saúde Pública",
+        "Termo / Sigla": "CEAF",
+        "Explicação": (
+            "Componente Especializado da Assistência Farmacêutica (farmácia de alto custo do SUS, "
+            "registrado no subsistema SIA-AM): fornece medicamentos cardioprotetores como Dapagliflozina, "
+            "Sacubitril/Valsartana, Atorvastatina e Clopidogrel."
+        ),
+    },
+    {
+        "Categoria": "Sistemas e Saúde Pública",
+        "Termo / Sigla": "UPA",
+        "Explicação": (
+            "Unidade de Pronto Atendimento: serviço de urgência e emergência intermediário. "
+            "Três ou mais passagens em 2022-2023 sinalizam cuidado reativo por descompensação clínica."
+        ),
+    },
+    {
+        "Categoria": "Metodologia e Trajetórias",
+        "Termo / Sigla": "PECOT",
+        "Explicação": (
+            "Estrutura científica que organiza a População (P), Exposição (E), Comparação (C), "
+            "Desfecho ou Outcome (O) e janela de Tempo (T) analisados no estudo."
+        ),
+    },
+    {
+        "Categoria": "Metodologia e Trajetórias",
+        "Termo / Sigla": "Top 5% (Super-Utilizadores)",
+        "Explicação": (
+            "Os 5% de pacientes com maior gasto cardiovascular no SUS em cada biênio "
+            "(acima do percentil 95). Concentram mais de 70% do gasto cardiovascular total."
+        ),
+    },
+    {
+        "Categoria": "Metodologia e Trajetórias",
+        "Termo / Sigla": "Saída do Top 5% vs. Retorno à Média",
+        "Explicação": (
+            "Fenômeno observado quando pacientes com gasto muito elevado em um biênio retornam a níveis "
+            "menores no período seguinte após um evento agudo, enquanto novos pacientes entram no Top 5%."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "OR (Razão de Chances)",
+        "Explicação": (
+            "Medida de associação que compara a chance de um evento ocorrer em um grupo frente ao grupo "
+            "de referência. Valores acima de 1 indicam maior chance observada; abaixo de 1, menor chance observada."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "IC 95% (Intervalo de Confiança)",
+        "Explicação": (
+            "Faixa de valores na qual se espera que a estimativa populacional esteja com 95% de confiança. "
+            "Quando não cruza 1 (em razões) ou 0 (em diferenças), a associação é estatisticamente significativa."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "AUC-ROC",
+        "Explicação": (
+            "Métrica de discriminação de modelos preditivos que varia de 0,5 (acaso) a 1,0 (separação perfeita). "
+            "Mede a capacidade de distinguir quem entra de quem não entra no Top 5%."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "Calibração por Decis",
+        "Explicação": (
+            "Avaliação que divide os pacientes em 10 grupos ordenados por risco previsto e compara a taxa "
+            "média estimada pelo modelo com a proporção observada nos dados reais."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "Escore de Brier",
+        "Explicação": (
+            "Erro quadrático médio das probabilidades previstas pelo modelo (de 0 a 1). "
+            "Valores menores indicam previsões mais próximas do desfecho observado."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "Modelo em Duas Partes",
+        "Explicação": (
+            "Estratégia estatística para custos em saúde em dois passos: primeiro estima a chance de haver "
+            "algum gasto (Logit) e depois estima o valor em reais entre quem teve gasto positivo (GLM Gamma)."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "Overlap Weights (ATO)",
+        "Explicação": (
+            "Técnica de ponderação estatística que equilibra características basais entre usuários e não usuários "
+            "de medicamentos dentro da mesma doença (I20-I25 ou I50), focando em perfis clínicos sobrepostos."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "Ponto de Equilíbrio",
+        "Explicação": (
+            "Custo máximo mensal por paciente acompanhado para que a economia potencial estimada com internações "
+            "evitadas iguale exatamente o investimento no programa simulado."
+        ),
+    },
+    {
+        "Categoria": "Estatística e Economia",
+        "Termo / Sigla": "ROI (Retorno sobre Investimento)",
+        "Explicação": (
+            "Razão entre a economia bruta estimada em atendimentos evitados e o custo total do programa simulado. "
+            "Valores acima de 1,0x indicam retorno financeiro potencial positivo no cenário."
+        ),
+    },
+]
 
-        st.markdown("**Limitações Estruturais Declaradas**")
-        for item in dicionario.get("limitacoes_declaradas", []):
+
+def _normalizar_texto_busca(texto: str) -> str:
+    """Normaliza espacos, caixa e acentos para pesquisa tolerante no glossario."""
+    texto_limpo = " ".join(str(texto).split()).casefold()
+    decomposed = unicodedata.normalize("NFKD", texto_limpo)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def construir_tabela_glossario(dicionario: dict[str, Any]) -> pd.DataFrame:
+    """Constroi DataFrame unificado com termos essenciais, dimensoes e metricas do cubo."""
+    linhas: list[dict[str, str]] = [dict(item) for item in _TERMOS_GLOSSARIO_ESSENCIAIS]
+    dic = dicionario or {}
+    for chave, definicao in dic.get("dimensoes", {}).items():
+        linhas.append(
+            {
+                "Categoria": "Dimensão do Cubo",
+                "Termo / Sigla": str(chave),
+                "Explicação": str(definicao),
+            }
+        )
+    for chave, definicao in dic.get("metricas", {}).items():
+        linhas.append(
+            {
+                "Categoria": "Métrica do Cubo",
+                "Termo / Sigla": str(chave),
+                "Explicação": str(definicao),
+            }
+        )
+    return pd.DataFrame(linhas, columns=["Categoria", "Termo / Sigla", "Explicação"])
+
+
+def filtrar_glossario(df_glossario: pd.DataFrame, termo_busca: str) -> pd.DataFrame:
+    """Filtra o glossario de forma case-insensitive e tolerante a espacos e acentos."""
+    if df_glossario is None or df_glossario.empty:
+        return pd.DataFrame(columns=["Categoria", "Termo / Sigla", "Explicação"])
+    consulta_norm = _normalizar_texto_busca(termo_busca or "")
+    if not consulta_norm:
+        return df_glossario.copy().reset_index(drop=True)
+    tokens = consulta_norm.split()
+    texto_combinado = (
+        df_glossario["Categoria"].astype(str)
+        + " "
+        + df_glossario["Termo / Sigla"].astype(str)
+        + " "
+        + df_glossario["Explicação"].astype(str)
+    ).map(_normalizar_texto_busca)
+    mascara = texto_combinado.map(lambda s: all(tok in s for tok in tokens))
+    return df_glossario.loc[mascara].copy().reset_index(drop=True)
+
+
+def _renderizar_metodologia_geral(dicionario: dict[str, Any]) -> None:
+    """Exibe metodologia geral, base de dados Nexus, higiene temporal e estrategia estatistica."""
+    with st.expander("6. Metodologia Geral e Base de Dados Nexus", expanded=False):
+        citacao = (dicionario or {}).get(
+            "citacao_obrigatoria",
+            "Oliveira JCB, Sarmento TTR, Rocha DMUP, et al. Pharmacoepidemiol Drug Saf. 2026;35(6):e70391. doi:10.1002/pds.70391",
+        )
+        st.markdown("**1) Base de Dados e Metodologia Nexus**")
+        st.markdown(
+            f"- **Fonte e Citação Obrigatória:** {citacao}.\n"
+            "- **Pareamento Longitudinal:** a base Nexus Cardiometabólico integra, por pareamento determinístico, "
+            "os registros do **SIA** (atendimento ambulatorial de alta complexidade) e do **SIH** (internações "
+            "hospitalares) entre `2022` e `2025`, compondo a coorte de **460.627 adultos** (18 anos ou mais) "
+            "ativos no biênio `2022-2023` e vivos em `31/12/2023`."
+        )
+        st.markdown("**2) Tratamento dos Dados e Higiene Temporal**")
+        st.markdown(
+            "- **Deduplicação Hospitalar (`sih_sp`):** cada internação é agrupada por episódio único "
+            "(`atendimento_id`), evitando contar atos hospitalares multiplicados em média **21,7 vezes** por AIH.\n"
+            "- **Separação Temporal Estrita (`dt_atend`):** todas as variáveis clínicas, assistenciais e de "
+            "acesso a medicamentos vêm exclusivamente da janela basal (`2022-2023`), separadas dos desfechos "
+            "prospectivos (`2024-2025`).\n"
+            "- **Controle de Viés de Tempo Imortal:** exclusão de **6.348 óbitos** intra-hospitalares ocorridos "
+            "até `31/12/2023` na linha de base.\n"
+            "- **Guarda Programática Anti-Leakage e LGPD:** validação automática com **67 checagens `assert`** "
+            "garantindo zero vazamento futuro e zero reidentificação individual, operando no painel apenas sobre "
+            "o cubo agregado anônimo de **1,69 MB** em `dados/deploy/`."
+        )
+        st.markdown("**3) Estratégia Estatística (3 Pilares)**")
+        st.markdown(
+            "- **Pilar 1 (Regressão Logística de Trajetórias e Risco):** Logit Multinomial para comparar as quatro "
+            "trajetórias econômicas e Logit Binário com validação fora da amostra (`70/30`), avaliado por "
+            "`AUC-ROC`, Escore de Brier e calibração por decis.\n"
+            "- **Pilar 2 (Modelo em Duas Partes para Gastos):** combina Logit (probabilidade de ter gasto maior "
+            "que zero) e GLM Gamma/log (intensidade de gasto entre quem teve custo positivo), tratando o excesso "
+            "de zeros e a forte assimetria de custos em saúde.\n"
+            "- **Pilar 3 (Estratificação Clínica e *Overlap Weights*):** avaliação separada dentro dos subgrupos "
+            "de Doença Isquêmica (`I20-I25`) e Insuficiência Cardíaca (`I50`), usando ponderação *Overlap Weights* "
+            "(ATO) para equilibrar características basais observadas. Todos os achados representam "
+            "**associação observacional**, sem inferência causal."
+        )
+
+
+def _renderizar_limitacoes_estruturais(dicionario: dict[str, Any]) -> None:
+    """Exibe limitacoes estruturais dos sistemas SIH/SIA e do recorte Nexus."""
+    with st.expander("7. Limitações Estruturais dos Dados (SIH/SIA e Nexus)", expanded=False):
+        st.markdown(
+            "A leitura dos resultados deve considerar as seguintes fronteiras estruturais dos sistemas "
+            "administrativos do SUS (`SIH` e `SIA`) e da construção do recorte Nexus:"
+        )
+        for item in (dicionario or {}).get("limitacoes_declaradas", []):
             st.markdown(f"- {item}")
+        st.info(
+            "**Nota sobre heterogeneidade estadual (27 UFs):** o tamanho da amostra varia expressivamente entre "
+            "as unidades federativas (estados menos populosos possuem menor número de pacientes observados e "
+            "maior variabilidade estatística). Além disso, existem diferenças operacionais estaduais de registro "
+            "e faturamento entre as autorizações ambulatoriais (`SIA/APAC`) e as internações hospitalares (`SIH`), "
+            "o que exige cautela ao comparar taxas brutas entre UFs."
+        )
 
-        col_d1, col_d2 = st.columns(2)
-        with col_d1:
-            st.markdown("**Dimensões do Cubo**")
-            dims = dicionario.get("dimensoes", {})
-            if dims:
-                st.dataframe(
-                    pd.DataFrame([{"Variável": k, "Definição": v} for k, v in dims.items()]),
-                    use_container_width=True,
-                    hide_index=True,
-                )
-        with col_d2:
-            st.markdown("**Métricas Agregadas**")
-            mets = dicionario.get("metricas", {})
-            if mets:
-                st.dataframe(
-                    pd.DataFrame([{"Métrica": k, "Definição": v} for k, v in mets.items()]),
-                    use_container_width=True,
-                    hide_index=True,
-                )
+
+def _renderizar_glossario_pesquisavel(df_glossario: pd.DataFrame) -> None:
+    """Exibe glossario pesquisavel unificado ao final do painel."""
+    with st.expander("8. Glossário Pesquisável de Termos, Siglas e Variáveis", expanded=False):
+        busca_rodape = st.text_input(
+            "Pesquisar no glossário",
+            key="busca_glossario_rodape",
+            placeholder="Digite uma sigla, indicador ou variável...",
+        )
+        df_filtrado = filtrar_glossario(df_glossario, busca_rodape)
+        st.caption(
+            f"{len(df_filtrado)} termo(s) encontrado(s) no glossário (de {len(df_glossario)} cadastrados)."
+        )
+        st.dataframe(df_filtrado, use_container_width=True, hide_index=True, height=360)
+
+
+def _renderizar_glossario_e_limites(dicionario: dict[str, Any]) -> None:
+    """Wrapper compativel que renderiza metodologia geral, limitacoes e glossario em blocos separados."""
+    _renderizar_metodologia_geral(dicionario)
+    _renderizar_limitacoes_estruturais(dicionario)
+    _renderizar_glossario_pesquisavel(construir_tabela_glossario(dicionario))
 
 
 def _renderizar_contexto_pecot() -> None:
@@ -2206,6 +2477,7 @@ def main() -> None:
         st.stop()
 
     opcoes, dicionario, resultados = _carregar_metadados()
+    df_glossario = construir_tabela_glossario(dicionario)
 
     # --- Sidebar de Filtros ---
     with st.sidebar:
@@ -2274,6 +2546,20 @@ def main() -> None:
             "Leitura exclusiva de dados/deploy/ via DuckDB e Parquet (< 1s). "
             "Filtros vazios representam todo o Brasil."
         )
+        st.divider()
+        with st.popover(
+            "Glossário pesquisável",
+            use_container_width=True,
+            help="Abra este pop-up para pesquisar siglas, termos estatísticos e variáveis sem sair da visualização atual.",
+        ):
+            busca_popup = st.text_input(
+                "Pesquisar termo ou sigla",
+                key="busca_glossario_popup",
+                placeholder="Ex.: CEAF, OR, SIH, calibração...",
+            )
+            df_pop = filtrar_glossario(df_glossario, busca_popup)
+            st.caption(f"{len(df_pop)} termo(s) encontrado(s)")
+            st.dataframe(df_pop, use_container_width=True, hide_index=True, height=280)
 
     # --- Cabecalho Clinico Explicito + Seletor Principal no Topo ---
     st.title("Super-Utilizadores Cardiovasculares no SUS: Persistência, Regressão à Média e Lacuna Terapêutica")
@@ -2321,7 +2607,9 @@ def main() -> None:
     n_pac = int(resumo["n_pacientes"])
     if n_pac == 0:
         st.warning("Nenhum paciente encontrado para a combinação de filtros atual.")
-        _renderizar_glossario_e_limites(dicionario)
+        _renderizar_metodologia_geral(dicionario)
+        _renderizar_limitacoes_estruturais(dicionario)
+        _renderizar_glossario_pesquisavel(df_glossario)
         return
 
     titulo_recorte = "Insuficiência Cardíaca (I50)" if (recorte_sel == "Coracao_IC_I30_I52" and somente_ic_i50) else RECORTES_CLINICOS[recorte_sel]
@@ -2665,8 +2953,10 @@ def main() -> None:
     # --- Secao 5: Bloco Econometrico ---
     _renderizar_bloco_econometrico(resultados, modo_escuro=modo_escuro)
 
-    # --- Secao 6: Glossario e Limitacoes ---
-    _renderizar_glossario_e_limites(dicionario)
+    # --- Secoes 6, 7 e 8: Metodologia Geral, Limitacoes Estruturais e Glossario Pesquisavel ---
+    _renderizar_metodologia_geral(dicionario)
+    _renderizar_limitacoes_estruturais(dicionario)
+    _renderizar_glossario_pesquisavel(df_glossario)
 
 
 if __name__ == "__main__":
