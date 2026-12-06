@@ -67,6 +67,45 @@ CORES_PECOT_CLARO: dict[str, str] = {
     "T": "#6D28D9",
 }
 
+PAGINAS_DASHBOARD: tuple[dict[str, str], ...] = (
+    {
+        "chave": "visao_geral",
+        "rotulo": "1. Visão Geral",
+        "titulo": "Visão Geral: Pergunta, Achados e Síntese",
+        "descricao": "Responde às três perguntas centrais e resume os indicadores principais.",
+    },
+    {
+        "chave": "trajetorias",
+        "rotulo": "2. Trajetórias",
+        "titulo": "Trajetória dos Pacientes (2022-2025)",
+        "descricao": "Compara estabilidade, saída do Top 5%, novos entrantes e evolução anual.",
+    },
+    {
+        "chave": "geografia",
+        "rotulo": "3. Análise por UF",
+        "titulo": "Análise Geográfica e Proporcionalidade por UF",
+        "descricao": "Contrasta gasto bruto vs. gasto médio por paciente e cobertura de CEAF nos 27 estados.",
+    },
+    {
+        "chave": "simulador",
+        "rotulo": "4. Simulador SUS",
+        "titulo": "Simulador Interativo de Impacto Orçamentário",
+        "descricao": "Permite testar públicos-alvo, redução de casos, custo mensal e ponto de equilíbrio.",
+    },
+    {
+        "chave": "evidencias",
+        "rotulo": "5. Evidências",
+        "titulo": "Evidências Estatísticas e Comparação com a Literatura",
+        "descricao": "Resultados ajustados na coorte completa, benchmarks internacionais e detalhamento técnico.",
+    },
+    {
+        "chave": "metodologia",
+        "rotulo": "6. Metodologia",
+        "titulo": "Metodologia Nexus, Limitações e Glossário",
+        "descricao": "Detalha a pergunta PECOT, os benefícios da metodologia Nexus, limitações e glossário.",
+    },
+)
+
 
 def obter_cores_pecot(modo_escuro: bool = True) -> dict[str, str]:
     """Retorna paleta PECOT adaptada ao tema escuro ou claro."""
@@ -485,6 +524,193 @@ def _aplicar_css_tema_claro() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def obter_indice_pagina(chave: str) -> int:
+    """Retorna o indice (0 a 5) da pagina correspondente a chave informada."""
+    for idx, pagina in enumerate(PAGINAS_DASHBOARD):
+        if pagina["chave"] == chave:
+            return idx
+    return 0
+
+
+def navegar_para_pagina(chave: str) -> None:
+    """Atualiza a pagina ativa no estado da sessao com validacao de chave."""
+    chaves_validas = {pagina["chave"] for pagina in PAGINAS_DASHBOARD}
+    st.session_state["pagina_ativa"] = chave if chave in chaves_validas else "visao_geral"
+
+
+def _construir_css_navegacao(modo_escuro: bool) -> str:
+    """Gera CSS para a barra de navegacao superior e inferior adaptado ao tema."""
+    if modo_escuro:
+        sec_bg = "#162238"
+        sec_border = "#2A3C5E"
+        sec_text = "#E2E8F0"
+        sec_hover_bg = "#1E2E4A"
+        sec_hover_border = "#3B82F6"
+        sec_hover_text = "#FFFFFF"
+    else:
+        sec_bg = "#FFFFFF"
+        sec_border = "#CBD5E1"
+        sec_text = "#0F172A"
+        sec_hover_bg = "#EFF6FF"
+        sec_hover_border = "#2563EB"
+        sec_hover_text = "#0F172A"
+
+    base_sel = '[data-testid="stMainBlockContainer"] [data-testid="stHorizontalBlock"] [data-testid="stButton"] button'
+    prim_sels = (
+        f'{base_sel}[kind="primary"],\n'
+        f'{base_sel}[data-testid="stBaseButton-primary"],\n'
+        f'{base_sel}[data-testid="baseButton-primary"]'
+    )
+    prim_hover_sels = (
+        f'{base_sel}[kind="primary"]:hover,\n'
+        f'{base_sel}[data-testid="stBaseButton-primary"]:hover,\n'
+        f'{base_sel}[data-testid="baseButton-primary"]:hover'
+    )
+    prim_text_sels = (
+        f'{base_sel}[kind="primary"] p,\n'
+        f'{base_sel}[kind="primary"] span,\n'
+        f'{base_sel}[data-testid="stBaseButton-primary"] p,\n'
+        f'{base_sel}[data-testid="stBaseButton-primary"] span,\n'
+        f'{base_sel}[data-testid="baseButton-primary"] p,\n'
+        f'{base_sel}[data-testid="baseButton-primary"] span'
+    )
+    sec_sels = (
+        f'{base_sel}[kind="secondary"],\n'
+        f'{base_sel}[data-testid="stBaseButton-secondary"],\n'
+        f'{base_sel}[data-testid="baseButton-secondary"]'
+    )
+    sec_hover_sels = (
+        f'{base_sel}[kind="secondary"]:hover,\n'
+        f'{base_sel}[data-testid="stBaseButton-secondary"]:hover,\n'
+        f'{base_sel}[data-testid="baseButton-secondary"]:hover'
+    )
+    sec_text_sels = (
+        f'{base_sel}[kind="secondary"] p,\n'
+        f'{base_sel}[kind="secondary"] span,\n'
+        f'{base_sel}[data-testid="stBaseButton-secondary"] p,\n'
+        f'{base_sel}[data-testid="stBaseButton-secondary"] span,\n'
+        f'{base_sel}[data-testid="baseButton-secondary"] p,\n'
+        f'{base_sel}[data-testid="baseButton-secondary"] span'
+    )
+    sec_hover_text_sels = (
+        f'{base_sel}[kind="secondary"]:hover p,\n'
+        f'{base_sel}[kind="secondary"]:hover span,\n'
+        f'{base_sel}[data-testid="stBaseButton-secondary"]:hover p,\n'
+        f'{base_sel}[data-testid="stBaseButton-secondary"]:hover span,\n'
+        f'{base_sel}[data-testid="baseButton-secondary"]:hover p,\n'
+        f'{base_sel}[data-testid="baseButton-secondary"]:hover span'
+    )
+
+    return f"""
+    <style>
+    {base_sel} {{
+        border-radius: 12px !important;
+        min-height: 48px !important;
+        font-weight: 600 !important;
+        font-size: 0.92rem !important;
+        transition: all 0.18s ease !important;
+        padding: 0.45rem 0.75rem !important;
+    }}
+    {prim_sels} {{
+        background-color: #2563EB !important;
+        border: 1px solid #3B82F6 !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+    }}
+    {prim_hover_sels} {{
+        background-color: #1D4ED8 !important;
+        border-color: #60A5FA !important;
+        color: #FFFFFF !important;
+        transform: translateY(-1px);
+    }}
+    {prim_text_sels} {{
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }}
+    {sec_sels} {{
+        background-color: {sec_bg} !important;
+        border: 1px solid {sec_border} !important;
+        color: {sec_text} !important;
+        box-shadow: none !important;
+    }}
+    {sec_hover_sels} {{
+        background-color: {sec_hover_bg} !important;
+        border-color: {sec_hover_border} !important;
+        color: {sec_hover_text} !important;
+        transform: translateY(-1px);
+    }}
+    {sec_text_sels} {{
+        color: {sec_text} !important;
+        font-weight: 600 !important;
+    }}
+    {sec_hover_text_sels} {{
+        color: {sec_hover_text} !important;
+    }}
+    {base_sel}:disabled {{
+        opacity: 0.45 !important;
+        cursor: not-allowed !important;
+        transform: none !important;
+    }}
+    </style>
+    """
+
+
+def _aplicar_css_navegacao(modo_escuro: bool) -> None:
+    """Injeta o CSS da barra de navegacao por botoes de pagina."""
+    st.markdown(_construir_css_navegacao(modo_escuro), unsafe_allow_html=True)
+
+
+def _renderizar_navegacao_inferior(idx_pagina: int) -> None:
+    """Renderiza barra inferior com botoes Anterior e Proxima para navegar entre paginas."""
+    st.divider()
+    col_ant, col_centro, col_prox = st.columns([1, 2, 1])
+    total_paginas = len(PAGINAS_DASHBOARD)
+    with col_ant:
+        if idx_pagina > 0:
+            pag_ant = PAGINAS_DASHBOARD[idx_pagina - 1]
+            if st.button(
+                f"Anterior: {pag_ant['rotulo']}",
+                key=f"nav_prev_{pag_ant['chave']}",
+                type="secondary",
+                use_container_width=True,
+                help=f"Voltar para {pag_ant['titulo']}",
+            ):
+                navegar_para_pagina(pag_ant["chave"])
+                st.rerun()
+        else:
+            st.button(
+                "Anterior",
+                key="nav_prev_disabled",
+                type="secondary",
+                use_container_width=True,
+                disabled=True,
+            )
+    with col_centro:
+        st.caption(
+            f"Página {idx_pagina + 1} de {total_paginas}: {PAGINAS_DASHBOARD[idx_pagina]['rotulo']}"
+        )
+    with col_prox:
+        if idx_pagina < total_paginas - 1:
+            pag_prox = PAGINAS_DASHBOARD[idx_pagina + 1]
+            if st.button(
+                f"Próxima: {pag_prox['rotulo']}",
+                key=f"nav_next_{pag_prox['chave']}",
+                type="primary",
+                use_container_width=True,
+                help=f"Avançar para {pag_prox['titulo']}",
+            ):
+                navegar_para_pagina(pag_prox["chave"])
+                st.rerun()
+        else:
+            st.button(
+                "Próxima",
+                key="nav_next_disabled",
+                type="secondary",
+                use_container_width=True,
+                disabled=True,
+            )
 
 
 def construir_grafico_pareto(df_pareto: pd.DataFrame, titulo_recorte: str, regiao_label: str) -> go.Figure:
@@ -2813,94 +3039,111 @@ def main() -> None:
     regiao_anual = regioes_sel[0] if len(regioes_sel) == 1 and not ufs_sel else "Brasil"
     filtro_demo_ou_uf_ativo = bool(ufs_sel or faixas_sel or sexos_sel or racas_sel or len(regioes_sel) > 1)
 
-    tab_geral, tab_traj, tab_geo, tab_sim, tab_evid, tab_met = st.tabs(
-        [
-            "Visão Geral",
-            "Trajetória dos Pacientes",
-            "Análise Geográfica (UFs)",
-            "Simulador Financeiro",
-            "Evidências e Literatura",
-            "Metodologia e Glossário",
-        ]
-    )
+    st.session_state.setdefault("pagina_ativa", "visao_geral")
+    chaves_validas = {p["chave"] for p in PAGINAS_DASHBOARD}
+    if st.session_state.get("pagina_ativa") not in chaves_validas:
+        st.session_state["pagina_ativa"] = "visao_geral"
+
+    _aplicar_css_navegacao(modo_escuro)
+
+    nav_cols = st.columns(len(PAGINAS_DASHBOARD))
+    for col, p in zip(nav_cols, PAGINAS_DASHBOARD):
+        with col:
+            ativa = st.session_state["pagina_ativa"] == p["chave"]
+            if st.button(
+                p["rotulo"],
+                key=f"nav_btn_{p['chave']}",
+                type="primary" if ativa else "secondary",
+                use_container_width=True,
+                help=p["descricao"],
+            ):
+                if not ativa:
+                    navegar_para_pagina(p["chave"])
+                    st.rerun()
+
+    chave_ativa = st.session_state["pagina_ativa"]
+    idx_pagina = obter_indice_pagina(chave_ativa)
+    pagina_atual = PAGINAS_DASHBOARD[idx_pagina]
+    st.markdown(f"#### Página {idx_pagina + 1} de {len(PAGINAS_DASHBOARD)}: {pagina_atual['titulo']}")
+    st.caption(pagina_atual["descricao"])
+    st.divider()
 
     if n_pac == 0:
-        for aba_vazia in (tab_geral, tab_traj, tab_geo, tab_sim):
-            with aba_vazia:
-                st.warning("Nenhum paciente encontrado para a combinação de filtros atual.")
-        with tab_evid:
+        if chave_ativa in ("visao_geral", "trajetorias", "geografia", "simulador"):
+            st.warning("Nenhum paciente encontrado para a combinação de filtros atual.")
+        elif chave_ativa == "evidencias":
             _renderizar_bloco_econometrico(resultados, modo_escuro=modo_escuro)
-        with tab_met:
+        elif chave_ativa == "metodologia":
             st.caption("**Escopo documental fixo:** referência metodológica e dicionário do estudo.")
             _renderizar_contexto_pecot(modo_escuro=modo_escuro, usar_expander=False)
             _renderizar_conclusao_nexus()
             _renderizar_metodologia_geral(dicionario, expanded=True)
             _renderizar_limitacoes_estruturais(dicionario, expanded=True)
             _renderizar_glossario_pesquisavel(df_glossario, expanded=True)
+        _renderizar_navegacao_inferior(idx_pagina)
         return
 
-    df_traj = consultar_trajetorias(filtros)
-    resumos_assistenciais = construir_resumos_assistenciais(
-        resumo=resumo,
-        df_traj=df_traj,
-        resultados=resultados,
-        recorte_sel=recorte_sel,
-        somente_ic_i50=somente_ic_i50,
-    )
-    df_pareto = consultar_pareto_distribuicao(recorte_sel, regiao=regiao_anual, somente_ic_i50=somente_ic_i50)
-    df_anual = consultar_curva_anual_persistencia(recorte_sel, regiao=regiao_anual, somente_ic_i50=somente_ic_i50)
-
-    # Numeros vivos auxiliares para a sintese simples da Aba 1
-    regressao_pct = float(resumo.get("taxa_regressao_pct", 0.0))
-    persistencia_pct = float(resumo.get("taxa_persistencia_pct", 0.0))
-    inc_rows = (
-        df_traj[df_traj["trajetoria_cv"] == "Incidente_Novo_Top5"]
-        if not df_traj.empty and "trajetoria_cv" in df_traj.columns
-        else pd.DataFrame()
-    )
-    n_inc_vivo = int(inc_rows.iloc[0]["n_pacientes"]) if not inc_rows.empty else int(resumo.get("n_incidentes_top5", 0))
-    pct_gasto_inc_vivo = float(inc_rows.iloc[0]["pct_gasto_cv_out"]) if not inc_rows.empty else 0.0
-
-    trans_info = (
-        df_traj[df_traj["trajetoria_cv"] == "Transitorio_Saiu"]
-        if not df_traj.empty and "trajetoria_cv" in df_traj.columns
-        else pd.DataFrame()
-    )
-    if not trans_info.empty:
-        g_trans_base = float(trans_info.iloc[0]["gasto_medio_base_cv"])
-        g_trans_out = float(trans_info.iloc[0]["gasto_medio_out_cv"])
-        med_trans_out = float(trans_info.iloc[0]["mediana_gasto_cv_out"])
-    else:
-        g_trans_base, g_trans_out, med_trans_out = 19806.0, 949.0, 10.0
-    g_media_geral = float(resumo["soma_gasto_out_cv"]) / n_pac if n_pac > 0 else 2001.0
-
-    or_ceaf_m1 = 0.5144
-    if isinstance(resultados, dict):
-        coefs_m1 = (
-            resultados.get("modelo_1_trajetorias_e_incidencia", {})
-            .get("logit_binario_entrada_incidente_top5", {})
-            .get("modelo_completo_sob_risco", {})
-            .get("coeficientes", [])
+    if chave_ativa in ("visao_geral", "trajetorias"):
+        df_traj = consultar_trajetorias(filtros)
+        regressao_pct = float(resumo.get("taxa_regressao_pct", 0.0))
+        persistencia_pct = float(resumo.get("taxa_persistencia_pct", 0.0))
+        inc_rows = (
+            df_traj[df_traj["trajetoria_cv"] == "Incidente_Novo_Top5"]
+            if not df_traj.empty and "trajetoria_cv" in df_traj.columns
+            else pd.DataFrame()
         )
-        for coef in coefs_m1:
-            if isinstance(coef, dict) and coef.get("termo") == "base_ceaf_qualquer_cv":
-                or_ceaf_m1 = float(coef.get("or_ajustada", 0.5144))
-                break
+        n_inc_vivo = int(inc_rows.iloc[0]["n_pacientes"]) if not inc_rows.empty else int(resumo.get("n_incidentes_top5", 0))
+        pct_gasto_inc_vivo = float(inc_rows.iloc[0]["pct_gasto_cv_out"]) if not inc_rows.empty else 0.0
 
-    econ_inc_s6 = float(
-        (resultados or {})
-        .get("sensibilidades_obrigatorias", {})
-        .get("S6_impacto_orcamentario_e_bps", {})
-        .get("linha_de_base_incidentes", {})
-        .get("economia_potencial_por_incidente_evitado_reais", 25008.09)
-    )
+        trans_info = (
+            df_traj[df_traj["trajetoria_cv"] == "Transitorio_Saiu"]
+            if not df_traj.empty and "trajetoria_cv" in df_traj.columns
+            else pd.DataFrame()
+        )
+        if not trans_info.empty:
+            g_trans_base = float(trans_info.iloc[0]["gasto_medio_base_cv"])
+            g_trans_out = float(trans_info.iloc[0]["gasto_medio_out_cv"])
+            med_trans_out = float(trans_info.iloc[0]["mediana_gasto_cv_out"])
+        else:
+            g_trans_base, g_trans_out, med_trans_out = 19806.0, 949.0, 10.0
+        g_media_geral = float(resumo["soma_gasto_out_cv"]) / n_pac if n_pac > 0 else 2001.0
 
     # =========================================================================
-    # ABA 1: VISAO GERAL
+    # PAGINA 1: VISAO GERAL
     # =========================================================================
-    with tab_geral:
+    if chave_ativa == "visao_geral":
+        resumos_assistenciais = construir_resumos_assistenciais(
+            resumo=resumo,
+            df_traj=df_traj,
+            resultados=resultados,
+            recorte_sel=recorte_sel,
+            somente_ic_i50=somente_ic_i50,
+        )
+        df_pareto = consultar_pareto_distribuicao(recorte_sel, regiao=regiao_anual, somente_ic_i50=somente_ic_i50)
+
+        or_ceaf_m1 = 0.5144
+        if isinstance(resultados, dict):
+            coefs_m1 = (
+                resultados.get("modelo_1_trajetorias_e_incidencia", {})
+                .get("logit_binario_entrada_incidente_top5", {})
+                .get("modelo_completo_sob_risco", {})
+                .get("coeficientes", [])
+            )
+            for coef in coefs_m1:
+                if isinstance(coef, dict) and coef.get("termo") == "base_ceaf_qualquer_cv":
+                    or_ceaf_m1 = float(coef.get("or_ajustada", 0.5144))
+                    break
+
+        econ_inc_s6 = float(
+            (resultados or {})
+            .get("sensibilidades_obrigatorias", {})
+            .get("S6_impacto_orcamentario_e_bps", {})
+            .get("linha_de_base_incidentes", {})
+            .get("economia_potencial_por_incidente_evitado_reais", 25008.09)
+        )
+
         st.caption(
-            "**Escopo dinâmico:** os indicadores e gráficos desta aba atualizam conforme o Recorte Clínico e os Filtros Laterais."
+            "**Escopo dinâmico:** os indicadores e gráficos desta página atualizam conforme o Recorte Clínico e os Filtros Laterais."
         )
 
         # --- 3 Caixas Destacadas lado a lado ---
@@ -3044,9 +3287,11 @@ def main() -> None:
         )
 
     # =========================================================================
-    # ABA 2: TRAJETORIA DOS PACIENTES
+    # PAGINA 2: TRAJETORIA DOS PACIENTES
     # =========================================================================
-    with tab_traj:
+    elif chave_ativa == "trajetorias":
+        df_anual = consultar_curva_anual_persistencia(recorte_sel, regiao=regiao_anual, somente_ic_i50=somente_ic_i50)
+
         st.caption("**Escopo dinâmico:** responde ao Recorte Clínico e aos Filtros Laterais.")
         st.subheader("Dinâmica das 4 Trajetórias: Gasto Médio e Mortalidade Intra-Hospitalar")
         t1, t2 = st.columns(2)
@@ -3119,9 +3364,9 @@ def main() -> None:
         )
 
     # =========================================================================
-    # ABA 3: ANALISE GEOGRAFICA (UFS)
+    # PAGINA 3: ANALISE GEOGRAFICA (UFS)
     # =========================================================================
-    with tab_geo:
+    elif chave_ativa == "geografia":
         st.caption("**Escopo dinâmico:** acompanha o Recorte Clínico e os Filtros Laterais.")
         df_uf_prop = consultar_proporcionalidade_uf(filtros)
         st.subheader("Proporcionalidade por UF: Gasto Médio por Paciente vs. Cobertura Preventiva (CEAF)")
@@ -3144,9 +3389,9 @@ def main() -> None:
         )
 
     # =========================================================================
-    # ABA 4: SIMULADOR FINANCEIRO
+    # PAGINA 4: SIMULADOR FINANCEIRO
     # =========================================================================
-    with tab_sim:
+    elif chave_ativa == "simulador":
         st.caption(
             "**Escopo dinâmico:** usa os dados reais do Recorte Clínico e dos Filtros Laterais selecionados."
         )
@@ -3286,21 +3531,23 @@ def main() -> None:
                             st.dataframe(df_bps, use_container_width=True, hide_index=True)
 
     # =========================================================================
-    # ABA 5: EVIDENCIAS E LITERATURA
+    # PAGINA 5: EVIDENCIAS E LITERATURA
     # =========================================================================
-    with tab_evid:
+    elif chave_ativa == "evidencias":
         _renderizar_bloco_econometrico(resultados, modo_escuro=modo_escuro)
 
     # =========================================================================
-    # ABA 6: METODOLOGIA E GLOSSARIO
+    # PAGINA 6: METODOLOGIA E GLOSSARIO
     # =========================================================================
-    with tab_met:
+    elif chave_ativa == "metodologia":
         st.caption("**Referência metodológica e dicionário do estudo (escopo documental fixo).**")
         _renderizar_contexto_pecot(modo_escuro=modo_escuro, usar_expander=False)
         _renderizar_conclusao_nexus()
         _renderizar_metodologia_geral(dicionario, expanded=True)
         _renderizar_limitacoes_estruturais(dicionario, expanded=True)
         _renderizar_glossario_pesquisavel(df_glossario, expanded=True)
+
+    _renderizar_navegacao_inferior(idx_pagina)
 
 
 if __name__ == "__main__":

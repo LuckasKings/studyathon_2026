@@ -13,12 +13,14 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
+import qrcode
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = Path(__file__).resolve().parent
 
 PDF_PATH = OUT_DIR / "poster_studyathon_2026_time03.pdf"
 PNG_PATH = OUT_DIR / "poster_studyathon_2026_time03.png"
+DASHBOARD_URL = "https://studyathon-2026-coracao-gauderio.streamlit.app/"
 
 # Paleta oficial alinhada ao template Study-a-thon 2026
 NAVY = "#010F40"
@@ -1151,45 +1153,134 @@ def build_poster() -> None:
     print(f"Row 3 bottoms: s5={b5:.2f}, s6={b6:.2f}, s7={b7:.2f} (limit {r3_y + r3_h:.2f})")
 
     # =========================================================================
-    # 6. FILEIRA 4: SECAO 8 - REFERENCIAS (y = 41.30 a 45.75, h = 4.45)
+    # 6. FILEIRA 4: SECAO 8 - REFERENCIAS + QR CODE DASHBOARD (y = 41.30 a 45.75, h = 4.45)
     # =========================================================================
     r4_y, r4_h = 41.30, 4.45
+
+    # Cartao Esquerdo: 8. Referencias
+    ref_x, ref_w = 1.00, 25.45
     ax.add_patch(FancyBboxPatch(
-        (1.00, r4_y), 31.11, r4_h,
+        (ref_x, r4_y), ref_w, r4_h,
         boxstyle="round,pad=0.0,rounding_size=0.25",
         facecolor=WHITE, edgecolor=BORDER_CARD, linewidth=2.0, zorder=2,
     ))
-    ax.add_patch(Circle((1.72, r4_y + 0.52), radius=0.33, facecolor=NAVY, edgecolor="none", zorder=4))
+    ax.add_patch(Circle((ref_x + 0.72, r4_y + 0.52), radius=0.33, facecolor=NAVY, edgecolor="none", zorder=4))
     ax.text(
-        1.72, r4_y + 0.54, "8",
+        ref_x + 0.72, r4_y + 0.54, "8",
         color=WHITE, fontsize=21.0, fontweight="bold", fontfamily="Arial",
         ha="center", va="center", parse_math=False, zorder=5,
     )
     ax.text(
-        2.22, r4_y + 0.54, "Referências",
+        ref_x + 1.22, r4_y + 0.54, "Referências",
         color=NAVY, fontsize=24.5, fontweight="bold", fontfamily="Arial",
         ha="left", va="center", parse_math=False, zorder=5,
     )
-    ax.plot([1.35, 31.76], [r4_y + 0.96, r4_y + 0.96], color="#DCE6F5", linewidth=1.4, zorder=3)
+    ax.plot([ref_x + 0.35, ref_x + ref_w - 0.35], [r4_y + 0.96, r4_y + 0.96], color="#DCE6F5", linewidth=1.4, zorder=3)
 
-    ref_left_text = "\n".join(wrap_by_width(ax, r, 14.70, fontsize=14.0) for r in REFERENCES_COL1)
-    ref_right_text = "\n".join(wrap_by_width(ax, r, 14.70, fontsize=14.0) for r in REFERENCES_COL2)
+    ref_fontsize = 13.0
+    ref_left_text = "\n".join(wrap_by_width(ax, r, 12.10, fontsize=ref_fontsize) for r in REFERENCES_COL1)
+    ref_right_text = "\n".join(wrap_by_width(ax, r, 12.10, fontsize=ref_fontsize) for r in REFERENCES_COL2)
 
     t_rl = ax.text(
-        1.42, r4_y + 1.14, ref_left_text,
-        color=TEXT_MUTED, fontsize=14.0, fontfamily="Arial",
-        ha="left", va="top", linespacing=1.22, parse_math=False, zorder=5,
+        1.42, r4_y + 1.12, ref_left_text,
+        color=TEXT_MUTED, fontsize=ref_fontsize, fontfamily="Arial",
+        ha="left", va="top", linespacing=1.18, parse_math=False, zorder=5,
     )
     t_rr = ax.text(
-        16.87, r4_y + 1.14, ref_right_text,
-        color=TEXT_MUTED, fontsize=14.0, fontfamily="Arial",
-        ha="left", va="top", linespacing=1.22, parse_math=False, zorder=5,
+        13.95, r4_y + 1.12, ref_right_text,
+        color=TEXT_MUTED, fontsize=ref_fontsize, fontfamily="Arial",
+        ha="left", va="top", linespacing=1.18, parse_math=False, zorder=5,
     )
     for t_obj, label in ((t_rl, "Refs Esq"), (t_rr, "Refs Dir")):
         rb = t_obj.get_window_extent(renderer=renderer)
         r_bottom = max(inv.transform((rb.x0, rb.y0))[1], inv.transform((rb.x1, rb.y1))[1])
-        print(f"{label} bottom: {r_bottom:.2f} (limit {r4_y + r4_h:.2f})")
-        assert r_bottom <= r4_y + r4_h - 0.10, f"Overflow em {label}: {r_bottom:.2f} > {r4_y + r4_h:.2f}"
+        print(f"{label} bottom: {r_bottom:.2f} (limit {r4_y + r4_h - 0.12:.2f})")
+        assert r_bottom <= r4_y + r4_h - 0.12, f"Overflow em {label}: {r_bottom:.2f} > {r4_y + r4_h - 0.12:.2f}"
+
+    # Cartao Direito: Dashboard Interativo (QR Code vetorial)
+    qr_cx, qr_cw = 26.85, 5.26
+    qr_card = FancyBboxPatch(
+        (qr_cx, r4_y), qr_cw, r4_h,
+        boxstyle="round,pad=0.0,rounding_size=0.25",
+        facecolor=SKY_LIGHT, edgecolor=ROYAL, linewidth=2.4, zorder=2,
+    )
+    ax.add_patch(qr_card)
+
+    hdr_h = 0.72
+    qr_hdr = Rectangle((qr_cx, r4_y), qr_cw, hdr_h, facecolor=NAVY, edgecolor="none", zorder=3)
+    ax.add_patch(qr_hdr)
+    qr_hdr.set_clip_path(qr_card)
+    ax.add_patch(FancyBboxPatch(
+        (qr_cx, r4_y), qr_cw, r4_h,
+        boxstyle="round,pad=0.0,rounding_size=0.25",
+        facecolor="none", edgecolor=ROYAL, linewidth=2.4, zorder=4,
+    ))
+
+    t_qr_title = ax.text(
+        qr_cx + qr_cw / 2.0, r4_y + hdr_h / 2.0 + 0.01,
+        "Dashboard Interativo",
+        color=WHITE, fontsize=20.0, fontweight="bold", fontfamily="Arial",
+        ha="center", va="center", parse_math=False, zorder=5,
+    )
+    assert_text_inside_box(ax, t_qr_title, qr_cx, r4_y, qr_cx + qr_cw, r4_y + hdr_h, "QR Title", pad=0.04)
+
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=1,
+        border=2,
+    )
+    qr.add_data(DASHBOARD_URL)
+    qr.make(fit=True)
+    matrix = qr.get_matrix()
+
+    qr_size = 2.45
+    qr_x0 = qr_cx + (qr_cw - qr_size) / 2.0
+    qr_y0 = r4_y + hdr_h + 0.14
+    ax.add_patch(Rectangle(
+        (qr_x0, qr_y0), qr_size, qr_size,
+        facecolor=WHITE, edgecolor=BORDER_CARD, linewidth=1.4, zorder=4,
+    ))
+    cell = qr_size / len(matrix)
+    for r_idx, row_vals in enumerate(matrix):
+        for c_idx, val in enumerate(row_vals):
+            if val:
+                ax.add_patch(Rectangle(
+                    (qr_x0 + c_idx * cell, qr_y0 + r_idx * cell),
+                    cell, cell,
+                    facecolor=NAVY, edgecolor="none", linewidth=0.0, zorder=5,
+                ))
+
+    cta_y = qr_y0 + qr_size + 0.12
+    cta_wrap = wrap_by_width(
+        ax,
+        "Aponte a câmera para explorar filtros, UFs e simulador",
+        qr_cw - 0.44,
+        fontsize=14.0,
+        fontweight="bold",
+    )
+    assert cta_wrap.count("\n") <= 1, f"Texto CTA excedeu 2 linhas: {cta_wrap!r}"
+    t_qr_cta = ax.text(
+        qr_cx + qr_cw / 2.0, cta_y, cta_wrap,
+        color=TEXT_DARK, fontsize=14.0, fontweight="bold", fontfamily="Arial",
+        ha="center", va="top", linespacing=1.18, parse_math=False, zorder=5,
+    )
+    _, cta_bottom = assert_text_inside_box(
+        ax, t_qr_cta, qr_cx, qr_y0 + qr_size, qr_cx + qr_cw, r4_y + r4_h - 0.10, "QR CTA", pad=0.04
+    )
+
+    url_y = cta_bottom + 0.08
+    t_qr_url = ax.text(
+        qr_cx + qr_cw / 2.0, url_y,
+        "studyathon-2026-coracao-gauderio.streamlit.app",
+        color=ROYAL, fontsize=11.5, fontweight="bold", fontfamily="Arial",
+        ha="center", va="top", parse_math=False, zorder=5,
+    )
+    _, url_bottom = assert_text_inside_box(
+        ax, t_qr_url, qr_cx, cta_bottom, qr_cx + qr_cw, r4_y + r4_h - 0.02, "QR URL", pad=0.04
+    )
+    print(f"QR Card bottom: {url_bottom:.2f} (limit {r4_y + r4_h - 0.10:.2f})")
+    assert url_bottom <= r4_y + r4_h - 0.10, f"Overflow em QR URL: {url_bottom:.2f} > {r4_y + r4_h - 0.10:.2f}"
 
     # =========================================================================
     # 7. RODAPE INSTITUCIONAL (y = 46.10 a 46.60)
