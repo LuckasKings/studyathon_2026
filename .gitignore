@@ -36,7 +36,6 @@ AGENTS.md
 docs/*
 !docs/entrega_a_evidencia_picot.pdf
 !docs/entrega_a_evidencia_picot.md
-!docs/entrega_b_narrativa_1_pagina.md
 reports/auditoria_*
 reports/*.mp3
 reports/poster/poster_conteudo.md

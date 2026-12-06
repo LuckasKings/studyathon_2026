@@ -58,8 +58,7 @@ studyathon_2026/
 │       └── resultados_estatisticos.json
 ├── docs/
 │   ├── entrega_a_evidencia_picot.pdf                # Entrega A: Artigo científico completo em PDF
-│   ├── entrega_a_evidencia_picot.md                 # Fonte Markdown do artigo científico
-│   └── entrega_b_narrativa_1_pagina.md              # Entrega B: Roteiro de vídeo (55s) e narrativa executiva
+│   └── entrega_a_evidencia_picot.md                 # Fonte Markdown do artigo científico
 ├── reports/
 │   ├── figures/                                     # Figuras científicas em alta resolução (300 DPI)
 │   │   ├── fig1_pareto_transicao.png
