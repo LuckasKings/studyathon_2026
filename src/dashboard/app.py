@@ -44,10 +44,10 @@ RECORTES_CLINICOS = {
 }
 
 CORES_TRAJETORIA = {
-    "Persistente_Top5": "#9E2A2B",
+    "Persistente_Top5": "#E05252",
     "Incidente_Novo_Top5": "#D97706",
-    "Transitorio_Saiu": "#2B6CB0",
-    "Estavel_Baixo_Custo": "#2F855A",
+    "Transitorio_Saiu": "#38BDF8",
+    "Estavel_Baixo_Custo": "#2E9E6B",
 }
 
 NOMES_CURTOS_TRAJ = {
@@ -88,10 +88,10 @@ EIXOS_EQUIDADE_REGIONAL = {
 }
 
 CORES_REGIAO = {
-    "Sudeste": "#1F4E79",
-    "Sul": "#2F855A",
+    "Sudeste": "#3B82F6",
+    "Sul": "#2E9E6B",
     "Nordeste": "#C85A17",
-    "Centro-Oeste": "#9E2A2B",
+    "Centro-Oeste": "#E05252",
     "Norte": "#2A9D8F",
 }
 
@@ -187,7 +187,7 @@ def construir_grafico_pareto(df_pareto: pd.DataFrame, titulo_recorte: str, regia
         return _estilo_base_plotly(fig, "Curva de Pareto (sem dados disponíveis)")
 
     cores_periodo = {
-        "2022-2023 (Linha de Base)": "#1F4E79",
+        "2022-2023 (Linha de Base)": "#3B82F6",
         "2024-2025 (Seguimento)": "#C85A17",
     }
 
@@ -221,7 +221,7 @@ def construir_grafico_pareto(df_pareto: pd.DataFrame, titulo_recorte: str, regia
             hoverinfo="skip",
         )
     )
-    fig.add_vline(x=5, line_width=1.5, line_dash="dot", line_color="#9E2A2B")
+    fig.add_vline(x=5, line_width=1.5, line_dash="dot", line_color="#E05252")
 
     top5_seg = df_pareto[
         (df_pareto["periodo"] == "2024-2025 (Seguimento)") & (df_pareto["pct_populacao"] == 5)
@@ -236,9 +236,9 @@ def construir_grafico_pareto(df_pareto: pd.DataFrame, titulo_recorte: str, regia
             arrowhead=2,
             ax=55,
             ay=15,
-            bgcolor="rgba(255,255,255,0.85)",
-            bordercolor="#9E2A2B",
-            font=dict(color="#9E2A2B", size=11),
+            bgcolor="rgba(15, 23, 42, 0.88)",
+            bordercolor="#F87171",
+            font=dict(color="#F8FAFC", size=11),
         )
 
     fig.update_xaxes(title_text="Percentual acumulado de pacientes mais custosos (%)", range=[0, 100])
@@ -265,7 +265,7 @@ def construir_grafico_composicao_sih_sia(df_traj: pd.DataFrame) -> go.Figure:
             name="Hospitalar (SIH/SP deduplicado)",
             x=df_plot["nome_traj"],
             y=df_plot["sih_mi"],
-            marker_color="#1F4E79",
+            marker_color="#3B82F6",
             text=df_plot["pct_sih_out"].map(lambda v: f"{fmt_pct(v)} SIH"),
             textposition="inside",
             customdata=df_plot[["soma_gasto_sih_out", "n_pacientes"]],
@@ -312,7 +312,7 @@ def construir_grafico_trajetorias_gasto(df_traj: pd.DataFrame) -> go.Figure:
             name="Linha de Base (2022-2023)",
             x=df_plot["nome_traj"],
             y=df_plot["gasto_medio_base_cv"],
-            marker_color="#64748B",
+            marker_color="#94A3B8",
             text=df_plot["gasto_medio_base_cv"].map(lambda v: fmt_brl_compacto(v)),
             textposition="outside",
             cliponaxis=False,
@@ -351,7 +351,7 @@ def construir_grafico_trajetorias_mortalidade(df_traj: pd.DataFrame) -> go.Figur
 
     df_plot = df_traj.copy()
     df_plot["nome_traj"] = df_plot["trajetoria_cv"].map(lambda k: NOMES_CURTOS_TRAJ.get(k, k))
-    cores = [CORES_TRAJETORIA.get(t, "#1F4E79") for t in df_plot["trajetoria_cv"]]
+    cores = [CORES_TRAJETORIA.get(t, "#3B82F6") for t in df_plot["trajetoria_cv"]]
 
     fig = go.Figure()
     fig.add_trace(
@@ -395,7 +395,7 @@ def construir_grafico_serie_anual(df_anual: pd.DataFrame, titulo_recorte: str, r
             y=df_plot["share_top10_pct"],
             mode="lines+markers",
             name="Concentração Top 10% (%)",
-            line=dict(color="#64748B", width=2, dash="dot"),
+            line=dict(color="#94A3B8", width=2, dash="dot"),
             marker=dict(size=7),
         )
     )
@@ -405,7 +405,7 @@ def construir_grafico_serie_anual(df_anual: pd.DataFrame, titulo_recorte: str, r
             y=df_plot["share_top5_pct"],
             mode="lines+markers+text",
             name="Concentração Top 5% (%)",
-            line=dict(color="#1F4E79", width=3),
+            line=dict(color="#3B82F6", width=3),
             marker=dict(size=8),
             text=df_plot["share_top5_pct"].map(lambda v: fmt_pct(v, 1)),
             textposition="top center",
@@ -491,7 +491,7 @@ def construir_grafico_equidade_ceaf(df_dim: pd.DataFrame, dimensao: str) -> go.F
             name="Mortalidade Intra-Hospitalar CV (%)",
             x=df_plot["eixo_lbl"],
             y=df_plot["taxa_mortalidade_cv_pct"],
-            marker_color="#1F4E79",
+            marker_color="#3B82F6",
             text=df_plot["taxa_mortalidade_cv_pct"].map(lambda v: fmt_pct(v, 1)),
             textposition="outside",
             cliponaxis=False,
@@ -578,13 +578,13 @@ def construir_grafico_proporcionalidade_uf(df_uf: pd.DataFrame) -> go.Figure:
                 name=regiao,
                 text=sub["rotulo_uf"],
                 textposition="top center",
-                textfont=dict(size=10, color="#1E293B"),
+                textfont=dict(size=10),
                 marker=dict(
                     size=sub["tamanho_px"],
                     sizemode="diameter",
                     sizeref=1.0,
                     sizemin=10,
-                    color=CORES_REGIAO.get(regiao, "#64748B"),
+                    color=CORES_REGIAO.get(regiao, "#94A3B8"),
                     opacity=0.84,
                     line=dict(width=1.2, color="#FFFFFF"),
                 ),
@@ -606,21 +606,21 @@ def construir_grafico_proporcionalidade_uf(df_uf: pd.DataFrame) -> go.Figure:
         y=media_gasto,
         line_width=1.5,
         line_dash="dash",
-        line_color="#64748B",
+        line_color="#94A3B8",
         annotation_text=f"Média nacional ponderada: {fmt_brl(media_gasto, 0)}/pac",
         annotation_position="top right",
-        annotation_font=dict(size=11, color="#475569"),
-        annotation_bgcolor="rgba(255,255,255,0.85)",
+        annotation_font=dict(size=11, color="#F8FAFC"),
+        annotation_bgcolor="rgba(15, 23, 42, 0.88)",
     )
     fig.add_vline(
         x=media_ceaf,
         line_width=1.5,
         line_dash="dash",
-        line_color="#64748B",
+        line_color="#94A3B8",
         annotation_text=f"Média nacional CEAF: {fmt_pct(media_ceaf, 1)}",
         annotation_position="top left",
-        annotation_font=dict(size=11, color="#475569"),
-        annotation_bgcolor="rgba(255,255,255,0.85)",
+        annotation_font=dict(size=11, color="#F8FAFC"),
+        annotation_bgcolor="rgba(15, 23, 42, 0.88)",
     )
 
     max_x = max(float(df_plot["pct_ceaf_base"].max()), media_ceaf, 5.0)
@@ -657,9 +657,9 @@ def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
         sim["economia_liquida"] / 1_000_000.0,
     ]
     cores = [
-        "#1F4E79",
-        "#64748B",
-        "#2F855A" if sim["economia_liquida"] >= 0 else "#9E2A2B",
+        "#3B82F6",
+        "#94A3B8",
+        "#2E9E6B" if sim["economia_liquida"] >= 0 else "#E05252",
     ]
     textos = [
         fmt_brl_compacto(sim["economia_bruta"]),
@@ -680,7 +680,7 @@ def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
             )
         ]
     )
-    fig.add_hline(y=0, line_width=1, line_color="#475569")
+    fig.add_hline(y=0, line_width=1, line_color="#94A3B8")
     fig.update_yaxes(title_text="Impacto Financeiro (R$ milhões)")
     return _estilo_base_plotly(fig, "Balanço Financeiro Estimado da Intervenção no SUS", height=320)
 
@@ -761,7 +761,7 @@ def construir_grafico_benchmark_literatura() -> go.Figure:
                 x=[36.0, 55.0],
                 y=categorias,
                 orientation="h",
-                marker_color="#64748B",
+                marker_color="#94A3B8",
                 text=["36,0% (faixa 24% a 48% com APS)", "55,0%"],
                 textposition="outside",
                 cliponaxis=False,
@@ -776,7 +776,7 @@ def construir_grafico_benchmark_literatura() -> go.Figure:
                 x=[7.2, 64.6],
                 y=categorias,
                 orientation="h",
-                marker_color="#1F4E79",
+                marker_color="#3B82F6",
                 text=["7,2% (sem APS)", "64,6%"],
                 textposition="outside",
                 cliponaxis=False,
@@ -823,7 +823,7 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
                 x=[0.70, 0.80, 0.82, 0.80, 0.79],
                 y=categorias,
                 orientation="h",
-                marker_color="#64748B",
+                marker_color="#94A3B8",
                 text=[
                     "0,70 (com/sem DM2)",
                     "0,80",
@@ -847,7 +847,7 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
                 x=[1.327, 0.226, 0.879, 0.826, 0.797],
                 y=categorias,
                 orientation="h",
-                marker_color="#1F4E79",
+                marker_color="#3B82F6",
                 text=[
                     "1,33 (n.s., fase inicial)",
                     "0,23 (fármaco + cuidado)",
@@ -2252,6 +2252,12 @@ def main() -> None:
 
     # --- Secao 4: Simulador Interativo de Impacto Orcamentario ---
     st.subheader("4. Simulador Interativo de Impacto Orçamentário no SUS")
+    st.caption(
+        "Como usar: escolha o grupo-alvo (1), a efetividade esperada na redução de novos entrantes Top 5% (2), "
+        "o custo mensal estimado da equipe/busca ativa por paciente acompanhado (3) e a duração do programa (4). "
+        "Para testar o cenário de maior retorno clínico e financeiro, selecione Doença Isquêmica (I20-I25) no topo "
+        "e mantenha Alto risco: UPA frequente (>= 3) sem CEAF."
+    )
     sim_col1, sim_col2, sim_col3, sim_col4 = st.columns([1.8, 1, 1, 1])
     with sim_col1:
         estrategia_sel = st.selectbox(
@@ -2304,6 +2310,15 @@ def main() -> None:
             delta=f"Ponto de equilíbrio: {fmt_brl(sim['custo_mensal_equilibrio'], 2)}/pac/mês",
             delta_color="normal" if sim["economia_liquida"] >= 0 else "inverse",
         )
+
+    st.info(
+        f"**Como ler a Economia Líquida:** cada entrante no Top 5% evitado poupa em média "
+        f"{fmt_brl(float(base_sim['custo_incremental_incidente']), 2)} no biênio, mas o custo de acompanhamento "
+        f"é pago sobre todos os {fmt_int(sim['n_elegiveis_alvo'])} pacientes monitorados. Sempre que o custo mensal "
+        f"simulado ({fmt_brl(float(custo_mensal), 2)}/pac/mês) supera o ponto de equilíbrio "
+        f"({fmt_brl(sim['custo_mensal_equilibrio'], 2)}/pac/mês), a economia líquida fica negativa, mostrando por que "
+        f"a focalização por risco é essencial para o programa se pagar."
+    )
 
     st.plotly_chart(construir_grafico_simulador(sim), use_container_width=True)
 
