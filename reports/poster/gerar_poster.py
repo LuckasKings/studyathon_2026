@@ -36,69 +36,117 @@ TEXT_DARK = "#111827"
 TEXT_MUTED = "#374151"
 GRAY_BAR = "#B8C7E0"
 
+PECOT_COLORS = {
+    "P": "#1D4ED8",  # azul
+    "E": "#047857",  # verde
+    "C": "#B45309",  # ambar
+    "O": "#B91C1C",  # vermelho
+    "T": "#6D28D9",  # roxo
+}
+
+S2_QUESTION_RUNS = [
+    ("Em ", TEXT_DARK, "normal"),
+    ("(P)", PECOT_COLORS["P"], "bold"),
+    (" adultos do SUS com doenças cardiometabólicas, como ", TEXT_DARK, "normal"),
+    ("(E)", PECOT_COLORS["E"], "bold"),
+    (" o acesso prévio à farmácia de alto custo (CEAF) e ao cuidado ambulatorial, ", TEXT_DARK, "normal"),
+    ("(C)", PECOT_COLORS["C"], "bold"),
+    (" frente a quem não teve esse cuidado, associam-se ", TEXT_DARK, "normal"),
+    ("(O)", PECOT_COLORS["O"], "bold"),
+    (" à entrada no Top 5% de gasto cardiovascular, ao custo total e ao óbito hospitalar ", TEXT_DARK, "normal"),
+    ("(T)", PECOT_COLORS["T"], "bold"),
+    (" nos dois anos seguintes?", TEXT_DARK, "normal"),
+]
+
+S2_BULLETS = [
+    ("P", "460.627 adultos ativos (2022-23), vivos no fim de 2023."),
+    ("E", "CEAF prévio, UPA >= 3x e cardiologista."),
+    ("C", "Com vs. sem cuidado prévio e 4 trajetórias."),
+    ("O", "Entrada no Top 5%, gasto total e óbito hospitalar."),
+    ("T", "Base (2022-23) vs. seguimento (2024-25)."),
+]
+S2_FOOTER = "Detalhamento completo no Dashboard."
+
+S3_BULLETS = [
+    (
+        ROYAL,
+        "Base Nexus:",
+        "460.627 adultos (Oliveira et al., 2026), internações deduplicadas, recorte por data de entrada e zero vazamento.",
+    ),
+    (
+        TEAL,
+        "Modelos validados:",
+        "Predição 70/30 (AUC = 0,71 [0,7059], Brier = 0,045; risco sobe 13x por decis, 0,91% a 11,91%), modelo em duas partes e escore de propensão.",
+    ),
+    (
+        CORAL,
+        "Limites:",
+        "Apenas óbito hospitalar (sem SIM), sem Atenção Básica, diagnóstico secundário ausente e 40,2% em SP.",
+    ),
+]
+
+
+def _runs_to_plain_text(runs: list[tuple[str, ...]]) -> str:
+    return "".join(r[0] for r in runs)
+
+
 # Conteudo textual auditado (Mensagem principal + Secoes 1 a 7)
 SECTIONS = {
     "msg": (
         "Mensagem principal",
         "Na coorte Nexus (n = 460.627), 92,83% saem do Top 5% no biênio seguinte, com queda do "
-        "gasto médio de R$ 19,8 mil para R$ 949 (mediana R$ 10). Novos entrantes geram 59,70% do "
-        "gasto futuro (R$ 550,4M). O acesso prévio ao CEAF associou-se a menor entrada no Top 5% "
+        "gasto médio de R$ 19,8 mil para R$ 949 (mediana R$ 10). Novos entrantes somam 59,70% do "
+        "gasto futuro (R$ 550,4M). CEAF prévio associou-se a menor entrada no Top 5% "
         "(OR = 0,51; IC 95%: 0,47 a 0,57)."
     ),
     "s1": (
         "1. Contexto",
-        "Sob teto fiscal (EC nº 95/2016 e LC nº 200/2023), o SUS busca eficiência cardiovascular. "
-        "Auditar apenas o Top 5% atual ignora novos entrantes. Avaliamos a transitoriedade do alto "
-        "custo e associações da farmácia de alto custo do SUS (CEAF) em doença isquêmica e "
-        "insuficiência cardíaca."
+        "Sob teto fiscal (EC 95/2016 e LC 200/2023), o SUS busca eficiência cardiovascular. "
+        "Auditar só o Top 5% atual ignora novos entrantes. Avaliamos a transitoriedade do alto "
+        "custo e associações do CEAF na doença isquêmica e insuficiência cardíaca."
     ),
     "s2": (
         "2. Pergunta de pesquisa",
-        "PECOT: P: 460.627 adultos ativos (2022-23) e vivos em 31/12/23 nos 14 grupos CID-10 "
-        "(doença renal como comorbidade). E: CEAF prévio, UPA >= 3x e cardiologista em I20-I25 e "
-        "I50. C: 4 trajetórias e expostos vs. não expostos. O: Top 5%, gasto (SIH+SIA) e óbito "
-        "hospitalar. T: 2022-23 vs. 2024-25."
+        _runs_to_plain_text(S2_QUESTION_RUNS)
+        + "\n"
+        + "\n".join(f"• {k}: {v}" for k, v in S2_BULLETS)
+        + "\n"
+        + S2_FOOTER,
     ),
     "s3": (
         "3. Dados, métodos e limitações",
-        "Coorte Nexus (Oliveira et al., 2026; n = 460.627, 2022-25): internações deduplicadas, "
-        "corte por data de entrada e zero vazamento. Logit 70/30 (AUC-ROC = 0,71 [0,7059], "
-        "Brier = 0,045; risco sobe 13x por decis, de 0,91% a 11,91% [12,05% predito]), modelo em "
-        "duas partes ajustado para zeros e escore de propensão (equilíbrio exato). Limites: óbito "
-        "hospitalar (sem SIM), sem Atenção Básica, diagnóstico secundário ausente e 40,2% em SP."
+        "\n".join(f"• {title} {desc}" for _, title, desc in S3_BULLETS),
     ),
     "s4": (
         "4. Resultados",
         "Em 2024-25, o gasto cardiovascular somou R$ 921,9M (82,18% hospitalar; média R$ 2.001). "
-        "De 23.032 no Top 5% inicial, 92,83% saíram (gasto médio caiu de R$ 19,8 mil para R$ 949; "
-        "mediana R$ 10), e 21.380 novos entrantes somaram R$ 550,4M (59,70%). CEAF prévio "
-        "associou-se a menor risco (OR = 0,51; IC 95%: 0,47 a 0,57; 27 UFs: OR = 0,55; IC 95%: "
-        "0,52 a 0,59). Cenários simulados (5% a 20% menos entrantes) projetam economia potencial "
-        "estimada de R$ 26,7M a R$ 106,9M (R$ 53,5M para 10%)."
+        "Dos 23.032 no Top 5% inicial, 92,83% saíram (média caiu de R$ 19,8 mil a R$ 949; "
+        "mediana R$ 10); 21.380 novos entrantes somaram R$ 550,4M (59,70%). CEAF prévio teve "
+        "OR = 0,51 (IC 95%: 0,47 a 0,57; 27 UFs: OR = 0,55; IC 95%: 0,52 a 0,59). Cenários "
+        "simulados (5% a 20% menos entrantes) estimam economia de R$ 26,7M a R$ 106,9M "
+        "(R$ 53,5M para 10%)."
     ),
     "s5": (
         "5. Retrato da afecção",
-        "Em I20-I25 (n = 93.580), Clopidogrel associou-se a menor Top 5% (OR = 0,23; IC 95%: "
-        "0,20 a 0,26), óbito (OR = 0,40; IC 95%: 0,33 a 0,49) e gasto (-R$ 1.974); Atorvastatina "
-        "obteve OR = 0,88 (IC 95%: 0,79 a 0,98). Em I50 (n = 53.416), Sacubitril/Valsartana "
-        "obteve OR = 0,80 (IC 95%: 0,71 a 0,89) e -26,1% no gasto hospitalar. SP lidera o bruto "
-        "(R$ 310M), mas é 19º/pac (R$ 1.675; 29,6% CEAF), oposto a SC (R$ 3.183; 5,7%) e CE "
-        "(R$ 1.078; 25,4%)."
+        "Em I20-I25 (n = 93.580), Clopidogrel teve OR = 0,23 (IC 95%: 0,20 a 0,26) no Top 5%, "
+        "OR = 0,40 (0,33 a 0,49) no óbito e -R$ 1.974; Atorvastatina obteve OR = 0,88 (0,79 a 0,98). "
+        "Em I50 (n = 53.416), Sacubitril/Valsartana teve OR = 0,80 (0,71 a 0,89) e -26,1% no gasto "
+        "hospitalar. SP lidera o bruto (R$ 310M), mas é 19º/pac (R$ 1.675; 29,6% CEAF), ante SC "
+        "(R$ 3.183; 5,7%) e CE (R$ 1.078; 25,4%)."
     ),
     "s6": (
         "6. Discussão e limitações",
-        "Frente a Wammes et al. (2018: 24% a 48% persistência com Atenção Básica) e Finkelstein "
-        "et al. (2020), a alta complexidade amplia saídas do Top 5% para 92,83% (91,99% a 93,95% "
-        "nas sensibilidades), retornando ao baixo custo (R$ 949). Resultados convergem com "
-        "ensaios (PARADIGM-HF, CTT, CURE). Limites: associação observacional, sem Atenção "
-        "Básica/SIM, compra centralizada sem preço e 40,2% SP."
+        "Ante Wammes et al. (2018: 24% a 48% persistência com APS) e Finkelstein et al. (2020), "
+        "a alta complexidade eleva saídas do Top 5% a 92,83% (91,99% a 93,95% nas sensibilidades), "
+        "voltando ao baixo custo (R$ 949). Achados convergem com ensaios (PARADIGM-HF, CTT, CURE). "
+        "Limites: estudo observacional, sem APS/SIM, compra centralizada sem preço e 40,2% SP."
     ),
     "s7": (
         "7. Conclusão",
-        "Deslocar auditoria do Top 5% estático para busca ativa por risco preditivo (UPA >= 3x sem "
-        "CEAF) e acesso ágil à farmácia de alto custo, respeitando a autonomia médica, tem "
-        "potencial para evitar internações e óbitos e ampliar a eficiência do SUS. Recortes "
-        "interativos por UF e análises extras estão no Dashboard."
+        "A metodologia Nexus acompanha o mesmo paciente anonimamente entre internações e farmácia "
+        "no SUS sob LGPD, revelando novos casos graves ocultos em bases isoladas. Busca ativa por "
+        "risco preditivo e acesso ágil ao CEAF, respeitando a autonomia médica, têm potencial para "
+        "evitar internações e óbitos."
     ),
 }
 
@@ -263,7 +311,169 @@ def add_poster_axes(fig, px0: float, py0: float, px1: float, py1: float, W: floa
     return sub_ax
 
 
-def draw_card(
+def _measure_text_metrics(ax, fontsize: float, linespacing: float) -> tuple[float, float, float]:
+    """Mede largura base de espaco, ascendente e passo entre linhas via renderer do Matplotlib."""
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    dpi = fig.dpi
+    inv = ax.transData.inverted()
+
+    p_ab = ax.text(0, 0, "ab", fontsize=fontsize, fontfamily="Arial", parse_math=False, alpha=0.0)
+    p_a_b = ax.text(0, 0, "a b", fontsize=fontsize, fontfamily="Arial", parse_math=False, alpha=0.0)
+    p_1 = ax.text(0, 0, "ÁÇgpq", fontsize=fontsize, fontfamily="Arial", va="top", parse_math=False, alpha=0.0)
+    p_2 = ax.text(
+        0, 0, "ÁÇgpq\nÁÇgpq", fontsize=fontsize, fontfamily="Arial",
+        va="top", linespacing=linespacing, parse_math=False, alpha=0.0,
+    )
+    p_base = ax.text(0, 0, "ÁÇ", fontsize=fontsize, fontfamily="Arial", va="baseline", parse_math=False, alpha=0.0)
+
+    base_space = (p_a_b.get_window_extent(renderer).width - p_ab.get_window_extent(renderer).width) / dpi
+    h1 = p_1.get_window_extent(renderer).height / dpi
+    h2 = p_2.get_window_extent(renderer).height / dpi
+    line_step = h2 - h1
+
+    bb_base = p_base.get_window_extent(renderer)
+    top_y_in_base = min(inv.transform((0, bb_base.y0))[1], inv.transform((0, bb_base.y1))[1])
+    ascent = max(0.0, -top_y_in_base)
+
+    for p in (p_ab, p_a_b, p_1, p_2, p_base):
+        p.remove()
+    return base_space, ascent, line_step
+
+
+def draw_justified_runs(
+    ax,
+    x: float,
+    y: float,
+    max_w: float,
+    runs: list[tuple[str, ...]],
+    fontsize: float,
+    linespacing: float = 1.30,
+    default_color: str = TEXT_DARK,
+    para_spacing: float = 1.08,
+    zorder: int = 5,
+) -> tuple[list, float, float]:
+    """Renderiza runs (texto, color, fontweight) com justificacao real medida pelo renderer."""
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    dpi = fig.dpi
+    inv = ax.transData.inverted()
+
+    base_space, ascent, line_step = _measure_text_metrics(ax, fontsize, linespacing)
+
+    # 1. Tokeniza runs em paragrafos -> palavras compostas por segmentos estilizados
+    paragraphs: list[list[list[tuple[str, str, str]]]] = [[]]
+    current_word: list[tuple[str, str, str]] = []
+
+    def _flush_word() -> None:
+        nonlocal current_word
+        if current_word:
+            paragraphs[-1].append(current_word)
+            current_word = []
+
+    for item in runs:
+        txt = item[0]
+        col = item[1] if len(item) > 1 and item[1] is not None else default_color
+        fw = item[2] if len(item) > 2 and item[2] is not None else "normal"
+        for part in re.split(r"(\n|[ \t]+)", txt):
+            if not part:
+                continue
+            if part == "\n":
+                _flush_word()
+                paragraphs.append([])
+            elif part.isspace():
+                _flush_word()
+            else:
+                current_word.append((part, col, fw))
+    _flush_word()
+
+    # 2. Mede cada segmento e palavra composta pelo renderer
+    probe = ax.text(0, 0, "", fontsize=fontsize, fontfamily="Arial", parse_math=False, alpha=0.0)
+    measured_paras: list[list[tuple[list[tuple[str, str, str, float]], float]]] = []
+    for para in paragraphs:
+        m_para = []
+        for word_segs in para:
+            m_segs = []
+            w_total = 0.0
+            for seg_txt, seg_col, seg_fw in word_segs:
+                probe.set_fontweight(seg_fw)
+                probe.set_text(seg_txt)
+                seg_w = probe.get_window_extent(renderer).width / dpi
+                m_segs.append((seg_txt, seg_col, seg_fw, seg_w))
+                w_total += seg_w
+            m_para.append((m_segs, w_total))
+        measured_paras.append(m_para)
+    probe.remove()
+
+    # 3. Quebra linhas respeitando max_w
+    line_records: list[tuple[list[tuple[list[tuple[str, str, str, float]], float]], bool, float]] = []
+    cur_y_offset = 0.0
+    for pi, m_para in enumerate(measured_paras):
+        if not m_para:
+            cur_y_offset += line_step * para_spacing
+            continue
+        para_lines: list[list[tuple[list[tuple[str, str, str, float]], float]]] = []
+        cur_line: list[tuple[list[tuple[str, str, str, float]], float]] = []
+        cur_w = 0.0
+        for word_entry in m_para:
+            w_total = word_entry[1]
+            if not cur_line:
+                cur_line.append(word_entry)
+                cur_w = w_total
+            elif cur_w + base_space + w_total <= max_w:
+                cur_line.append(word_entry)
+                cur_w += base_space + w_total
+            else:
+                para_lines.append(cur_line)
+                cur_line = [word_entry]
+                cur_w = w_total
+        if cur_line:
+            para_lines.append(cur_line)
+
+        for li, l_words in enumerate(para_lines):
+            is_last = li == (len(para_lines) - 1)
+            line_records.append((l_words, is_last, cur_y_offset))
+            cur_y_offset += line_step * (para_spacing if (is_last and pi < len(measured_paras) - 1) else 1.0)
+
+    # 4. Renderiza palavra a palavra em baseline comum com justificacao uniforme
+    drawn_texts = []
+    first_baseline = y + ascent
+    max_bottom = y
+    for l_words, is_last, y_off in line_records:
+        baseline_y = y + ascent + y_off
+        n_words = len(l_words)
+        if is_last or n_words <= 1:
+            gap = base_space
+        else:
+            sum_w = sum(w[1] for w in l_words)
+            gap = (max_w - sum_w) / (n_words - 1)
+            if gap > base_space * 3.2 or gap < base_space * 0.55:
+                gap = base_space
+
+        cur_x = x
+        for wi, (segs, _) in enumerate(l_words):
+            for seg_txt, seg_col, seg_fw, seg_w in segs:
+                t_obj = ax.text(
+                    cur_x, baseline_y, seg_txt,
+                    color=seg_col, fontsize=fontsize, fontweight=seg_fw,
+                    fontfamily="Arial", ha="left", va="baseline",
+                    parse_math=False, zorder=zorder,
+                )
+                drawn_texts.append(t_obj)
+                cur_x += seg_w
+            if wi < n_words - 1:
+                cur_x += gap
+
+    for t_obj in drawn_texts:
+        bb = t_obj.get_window_extent(renderer=renderer)
+        p0 = inv.transform((bb.x0, bb.y0))
+        p1 = inv.transform((bb.x1, bb.y1))
+        max_bottom = max(max_bottom, p0[1], p1[1])
+
+    return drawn_texts, max_bottom, first_baseline
+
+
+def draw_card_frame(
     ax,
     x: float,
     y: float,
@@ -271,16 +481,13 @@ def draw_card(
     h: float,
     num_label: str,
     title_text: str,
-    body_text: str,
-    body_fontsize: float = 24.0,
     title_fontsize: float = 27.0,
     card_bg: str = WHITE,
     border_color: str = BORDER_CARD,
     badge_bg: str = NAVY,
     accent_bar: bool = True,
-    max_body_bottom: float | None = None,
-) -> tuple[float, float]:
-    """Desenha cartao de secao numerada e verifica que o texto cabe integralmente dentro do cartao."""
+) -> None:
+    """Desenha moldura, barra lateral, selo numerado, titulo e divisoria de um cartao."""
     rect = FancyBboxPatch(
         (x, y), w, h,
         boxstyle="round,pad=0.0,rounding_size=0.28",
@@ -313,19 +520,46 @@ def draw_card(
 
     ax.plot([x + 0.35, x + w - 0.35], [y + 1.24, y + 1.24], color="#DCE6F5", linewidth=1.6, zorder=3)
 
+
+def draw_card(
+    ax,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    num_label: str,
+    title_text: str,
+    body_text: str | None = None,
+    body_runs: list[tuple[str, ...]] | None = None,
+    body_fontsize: float = 24.0,
+    title_fontsize: float = 27.0,
+    linespacing: float = 1.30,
+    card_bg: str = WHITE,
+    border_color: str = BORDER_CARD,
+    badge_bg: str = NAVY,
+    accent_bar: bool = True,
+    max_body_bottom: float | None = None,
+) -> tuple[float, float]:
+    """Desenha cartao de secao numerada com texto justificado e verifica contencao na caixa."""
+    draw_card_frame(
+        ax, x, y, w, h, num_label, title_text,
+        title_fontsize=title_fontsize, card_bg=card_bg,
+        border_color=border_color, badge_bg=badge_bg, accent_bar=accent_bar,
+    )
+
     pad_x = 0.42
     max_text_w = w - 2 * pad_x
-    wrapped = wrap_by_width(ax, body_text, max_text_w, fontsize=body_fontsize)
-    txt_obj = ax.text(
-        x + pad_x, y + 1.48, wrapped,
-        color=TEXT_DARK, fontsize=body_fontsize, fontfamily="Arial",
-        ha="left", va="top", linespacing=1.34, parse_math=False, zorder=5,
+    runs = body_runs if body_runs is not None else [(body_text or "", TEXT_DARK, "normal")]
+    drawn_texts, text_bottom, _ = draw_justified_runs(
+        ax, x + pad_x, y + 1.48, max_text_w, runs,
+        fontsize=body_fontsize, linespacing=linespacing, default_color=TEXT_DARK,
     )
 
     limit_y = max_body_bottom if max_body_bottom is not None else (y + h - 0.15)
-    _, text_bottom = assert_text_inside_box(
-        ax, txt_obj, x, y + 1.30, x + w, limit_y + 0.08, title_text, pad=0.08
-    )
+    for t_obj in drawn_texts:
+        assert_text_inside_box(
+            ax, t_obj, x, y + 1.30, x + w, limit_y + 0.08, title_text, pad=0.08
+        )
     return text_bottom, y + h
 
 
@@ -399,9 +633,9 @@ def draw_kpi_strip(ax, y_top: float, y_bot: float) -> None:
         assert_text_inside_box(ax, t_sub, kx, y_top, kx + kpi_w, y_bot, f"KPI sub {idx+1}", pad=0.05)
 
 
-def draw_figure_1(fig, ax, W: float, H: float) -> None:
+def draw_figure_1(fig, ax, W: float, H: float, dy: float = 0.0) -> None:
     """Figura 1: Quatro Trajetorias de Gasto Cardiovascular (2022-2023 vs. 2024-2025)."""
-    bx0, by0, bx1, by1 = 1.42, 21.05, 16.40, 34.95
+    bx0, by0, bx1, by1 = 1.42, 21.05 + dy, 16.40, 34.95 + dy
     bw, bh = bx1 - bx0, by1 - by0
 
     ax.add_patch(FancyBboxPatch(
@@ -434,7 +668,7 @@ def draw_figure_1(fig, ax, W: float, H: float) -> None:
         ("Estável Baixo Custo", "n = 416.215 (90,4%)", 0.589, 0.736, 33.22, 0.99, ROYAL, "R$ 736"),
     ]
     y_pos = [3, 2, 1, 0]
-    plot_top, plot_bot = 22.80, 33.20
+    plot_top, plot_bot = 22.80 + dy, 33.20 + dy
 
     # Subpainel 1A: Gasto medio basal vs 24-25 (R$ mil/pac)
     ax1a = add_poster_axes(fig, 5.20, plot_top, 9.80, plot_bot, W, H)
@@ -494,7 +728,7 @@ def draw_figure_1(fig, ax, W: float, H: float) -> None:
         assert_text_inside_box(ax, t_gn, bx0, by0, 5.15, by1, f"Fig 1 group {idx}", pad=0.04)
         assert_text_inside_box(ax, t_gs, bx0, by0, 5.15, by1, f"Fig 1 group n {idx}", pad=0.04)
 
-    assert_axes_texts_inside(fig, ax1a, 5.00, 22.00, 10.10, 34.00, "Fig 1A")
+    assert_axes_texts_inside(fig, ax1a, 5.00, 22.00 + dy, 10.10, 34.00 + dy, "Fig 1A")
 
     # Subpainel 1B: Participacao no gasto total 24-25 (%)
     ax1b = add_poster_axes(fig, 10.25, plot_top, 13.10, plot_bot, W, H)
@@ -518,7 +752,7 @@ def draw_figure_1(fig, ax, W: float, H: float) -> None:
         ax1b.spines[sp].set_visible(False)
     ax1b.spines["left"].set_color(BORDER_CARD)
     ax1b.spines["bottom"].set_color(BORDER_CARD)
-    assert_axes_texts_inside(fig, ax1b, 10.05, 22.00, 13.30, 34.00, "Fig 1B")
+    assert_axes_texts_inside(fig, ax1b, 10.05, 22.00 + dy, 13.30, 34.00 + dy, "Fig 1B")
 
     # Subpainel 1C: Mortalidade intra-hospitalar CV 24-25 (%)
     ax1c = add_poster_axes(fig, 13.50, plot_top, 16.15, plot_bot, W, H)
@@ -542,26 +776,26 @@ def draw_figure_1(fig, ax, W: float, H: float) -> None:
         ax1c.spines[sp].set_visible(False)
     ax1c.spines["left"].set_color(BORDER_CARD)
     ax1c.spines["bottom"].set_color(BORDER_CARD)
-    assert_axes_texts_inside(fig, ax1c, 13.30, 22.00, 16.35, 34.00, "Fig 1C")
+    assert_axes_texts_inside(fig, ax1c, 13.30, 22.00 + dy, 16.35, 34.00 + dy, "Fig 1C")
 
     # Faixa de sintese dentro da Figura 1
     ax.add_patch(FancyBboxPatch(
-        (bx0 + 0.25, 34.00), bw - 0.50, 0.72,
+        (bx0 + 0.25, 34.00 + dy), bw - 0.50, 0.72,
         boxstyle="round,pad=0.0,rounding_size=0.12",
         facecolor=SKY_LIGHT, edgecolor=ROYAL, linewidth=1.4, zorder=4,
     ))
     t_note = ax.text(
-        bx0 + bw / 2.0, 34.36,
+        bx0 + bw / 2.0, 34.36 + dy,
         "92,8% saem do topo -> retorno ao padrão de baixo custo (R$ 949; mediana R$ 10)  |  79,8% dos novos entrantes usam UTI",
         color=NAVY, fontsize=15.0, fontweight="bold", fontfamily="Arial",
         ha="center", va="center", parse_math=False, zorder=5,
     )
-    assert_text_inside_box(ax, t_note, bx0, 33.95, bx1, by1, "Fig 1 callout", pad=0.04)
+    assert_text_inside_box(ax, t_note, bx0, 33.95 + dy, bx1, by1, "Fig 1 callout", pad=0.04)
 
 
-def draw_figure_2(fig, ax, W: float, H: float) -> None:
+def draw_figure_2(fig, ax, W: float, H: float, dy: float = 0.0) -> None:
     """Figura 2: Forest plot vetorial de associacoes ajustadas do CEAF e farmacos (OR e IC 95%)."""
-    bx0, by0, bx1, by1 = 16.85, 21.05, 31.69, 27.85
+    bx0, by0, bx1, by1 = 16.85, 21.05 + dy, 31.69, 27.85 + dy
     bw, bh = bx1 - bx0, by1 - by0
 
     ax.add_patch(FancyBboxPatch(
@@ -594,7 +828,7 @@ def draw_figure_2(fig, ax, W: float, H: float) -> None:
         ("Sacubitril/Valsartana (I50, ATO)", 0.7968, 0.7144, 0.8888, "0,80 (0,71 a 0,89)", CORAL),
     ]
 
-    plot_top, plot_bot = 22.35, 26.85
+    plot_top, plot_bot = 22.35 + dy, 26.85 + dy
     y_vals = [4, 3, 2, 1, 0]
 
     ax2 = add_poster_axes(fig, 21.45, plot_top, 28.35, plot_bot, W, H)
@@ -642,10 +876,10 @@ def draw_figure_2(fig, ax, W: float, H: float) -> None:
         assert_text_inside_box(ax, t_l, bx0, by0, 21.35, by1, f"Fig 2 label {idx}", pad=0.04)
         assert_text_inside_box(ax, t_r, 28.45, by0, bx1, by1, f"Fig 2 value {idx}", pad=0.04)
 
-    assert_axes_texts_inside(fig, ax2, 21.25, 22.20, 28.50, 27.45, "Fig 2")
+    assert_axes_texts_inside(fig, ax2, 21.25, 22.20 + dy, 28.50, 27.45 + dy, "Fig 2")
 
     t_foot = ax.text(
-        bx0 + 0.30, 27.62,
+        bx0 + 0.30, 27.62 + dy,
         "Óbito CV (ATO): Clopidogrel OR = 0,40 (IC 95%: 0,33 a 0,49); Sacubitril/Valsartana OR = 0,83 (IC 95%: 0,72 a 0,95).",
         color=SLATE, fontsize=14.0, fontfamily="Arial",
         ha="left", va="bottom", parse_math=False, zorder=5,
@@ -653,9 +887,9 @@ def draw_figure_2(fig, ax, W: float, H: float) -> None:
     assert_text_inside_box(ax, t_foot, bx0, by0, bx1, by1, "Fig 2 footer", pad=0.05)
 
 
-def draw_figure_3(fig, ax, W: float, H: float) -> None:
+def draw_figure_3(fig, ax, W: float, H: float, dy: float = 0.0) -> None:
     """Figura 3: Economia Potencial Estimada em Cenarios Simulados no SUS."""
-    bx0, by0, bx1, by1 = 16.85, 28.20, 31.69, 34.95
+    bx0, by0, bx1, by1 = 16.85, 28.20 + dy, 31.69, 34.95 + dy
     bw, bh = bx1 - bx0, by1 - by0
 
     ax.add_patch(FancyBboxPatch(
@@ -680,7 +914,7 @@ def draw_figure_3(fig, ax, W: float, H: float) -> None:
     )
     assert_text_inside_box(ax, t_sub, bx0, by0, bx1, by1, "Fig 3 subtitle", pad=0.05)
 
-    ax3 = add_poster_axes(fig, 18.25, 29.50, 31.20, 33.72, W, H)
+    ax3 = add_poster_axes(fig, 18.25, 29.50 + dy, 31.20, 33.72 + dy, W, H)
     ax3.set_facecolor("#FAFBFD")
 
     x_labels = [
@@ -714,10 +948,10 @@ def draw_figure_3(fig, ax, W: float, H: float) -> None:
         ax3.spines[sp].set_visible(False)
     ax3.spines["left"].set_color(BORDER_CARD)
     ax3.spines["bottom"].set_color(BORDER_CARD)
-    assert_axes_texts_inside(fig, ax3, 17.00, 29.65, 31.50, 34.45, "Fig 3")
+    assert_axes_texts_inside(fig, ax3, 17.00, 29.65 + dy, 31.50, 34.45 + dy, "Fig 3")
 
     t_foot = ax.text(
-        bx0 + 0.30, 34.72,
+        bx0 + 0.30, 34.72 + dy,
         "Base: diferença líquida de R$ 25.008 por entrante evitado em 2024-2025 (cenário simulado; não causal).",
         color=SLATE, fontsize=14.0, fontfamily="Arial",
         ha="left", va="bottom", parse_math=False, zorder=5,
@@ -786,9 +1020,9 @@ def build_poster() -> None:
     )
 
     # =========================================================================
-    # 2. MENSAGEM PRINCIPAL (y = 5.80 a 8.45)
+    # 2. MENSAGEM PRINCIPAL (y = 5.80 a 8.15)
     # =========================================================================
-    mx, my, mw, mh = 1.00, 5.80, 31.11, 2.65
+    mx, my, mw, mh = 1.00, 5.80, 31.11, 2.35
     ax.add_patch(FancyBboxPatch(
         (mx, my), mw, mh,
         boxstyle="round,pad=0.0,rounding_size=0.28",
@@ -807,51 +1041,113 @@ def build_poster() -> None:
         color=NAVY, fontsize=27.0, fontweight="bold", fontfamily="Arial",
         ha="left", va="top", parse_math=False, zorder=5,
     )
-    msg_wrap = wrap_by_width(ax, msg_body, mw - 2.55, fontsize=24.0)
-    msg_txt = ax.text(
-        mx + 2.05, my + 0.96, msg_wrap,
-        color=TEXT_DARK, fontsize=24.0, fontfamily="Arial",
-        ha="left", va="top", linespacing=1.30, parse_math=False, zorder=5,
+    msg_texts, msg_bot, _ = draw_justified_runs(
+        ax, mx + 2.05, my + 0.96, mw - 2.55,
+        [(msg_body, TEXT_DARK, "normal")],
+        fontsize=24.0, linespacing=1.30, default_color=TEXT_DARK,
     )
-    assert_text_inside_box(ax, msg_txt, mx, my, mx + mw, my + mh, "Mensagem principal", pad=0.10)
+    for t_obj in msg_texts:
+        assert_text_inside_box(ax, t_obj, mx, my, mx + mw, my + mh, "Mensagem principal", pad=0.10)
+    print(f"Mensagem principal bottom: {msg_bot:.2f} (limit {my + mh:.2f})")
 
     # =========================================================================
-    # 3. FILEIRA 1: SECOES 1, 2 E 3 (y = 8.80 a 14.25, h = 5.45)
+    # 3. FILEIRA 1: SECOES 1, 2 E 3 (y = 8.50 a 14.45, h = 5.95)
     # =========================================================================
-    r1_y, r1_h = 8.80, 5.45
+    r1_y, r1_h = 8.50, 5.95
     col_w = 10.00
     gap_x = 0.555
     x1 = 1.00
     x2 = x1 + col_w + gap_x
     x3 = x2 + col_w + gap_x
 
-    b1, _ = draw_card(ax, x1, r1_y, col_w, r1_h, "1", "Contexto", SECTIONS["s1"][1], body_fontsize=24.0)
-    b2, _ = draw_card(ax, x2, r1_y, col_w, r1_h, "2", "Pergunta de pesquisa", SECTIONS["s2"][1], body_fontsize=24.0)
-    b3, _ = draw_card(ax, x3, r1_y, col_w, r1_h, "3", "Dados, métodos e limitações", SECTIONS["s3"][1], body_fontsize=22.5)
+    b1, _ = draw_card(
+        ax, x1, r1_y, col_w, r1_h, "1", "Contexto",
+        SECTIONS["s1"][1], body_fontsize=24.0, linespacing=1.32,
+    )
+
+    # Quadro 2: Pergunta colorida PECOT + 5 bullets sucintos justificados
+    draw_card_frame(ax, x2, r1_y, col_w, r1_h, "2", "Pergunta de pesquisa")
+    q2_pad_x = 0.42
+    q2_w = col_w - 2 * q2_pad_x
+    q2_drawn, q2_bot, _ = draw_justified_runs(
+        ax, x2 + q2_pad_x, r1_y + 1.44, q2_w, S2_QUESTION_RUNS,
+        fontsize=19.8, linespacing=1.24, default_color=TEXT_DARK,
+    )
+    cur_y = q2_bot + 0.14
+    bullet_indent = 0.28
+    for key, desc in S2_BULLETS:
+        b_col = PECOT_COLORS[key]
+        b_runs = [(f"{key}: ", b_col, "bold"), (desc, TEXT_DARK, "normal")]
+        b_drawn, b_end, b_base = draw_justified_runs(
+            ax, x2 + q2_pad_x + bullet_indent, cur_y, q2_w - bullet_indent, b_runs,
+            fontsize=18.8, linespacing=1.22, default_color=TEXT_DARK,
+        )
+        dot_t = ax.text(
+            x2 + q2_pad_x, b_base, "•",
+            color=b_col, fontsize=20.5, fontweight="bold", fontfamily="Arial",
+            ha="left", va="baseline", parse_math=False, zorder=5,
+        )
+        q2_drawn.extend(b_drawn)
+        q2_drawn.append(dot_t)
+        cur_y = b_end + 0.08
+    f_drawn, b2, _ = draw_justified_runs(
+        ax, x2 + q2_pad_x, cur_y + 0.02, q2_w, [(S2_FOOTER, SLATE, "bold")],
+        fontsize=17.8, linespacing=1.20, default_color=SLATE,
+    )
+    q2_drawn.extend(f_drawn)
+    for t_obj in q2_drawn:
+        assert_text_inside_box(ax, t_obj, x2, r1_y + 1.30, x2 + col_w, r1_y + r1_h - 0.10, "2. Pergunta de pesquisa", pad=0.08)
+
+    # Quadro 3: 3 bullets justificados
+    draw_card_frame(ax, x3, r1_y, col_w, r1_h, "3", "Dados, métodos e limitações")
+    q3_pad_x = 0.42
+    q3_w = col_w - 2 * q3_pad_x
+    q3_drawn = []
+    cur_y3 = r1_y + 1.46
+    b3 = cur_y3
+    for b_col, b_title, b_desc in S3_BULLETS:
+        b_runs = [(f"{b_title} ", NAVY, "bold"), (b_desc, TEXT_DARK, "normal")]
+        b_drawn, b_end, b_base = draw_justified_runs(
+            ax, x3 + q3_pad_x + bullet_indent, cur_y3, q3_w - bullet_indent, b_runs,
+            fontsize=21.2, linespacing=1.28, default_color=TEXT_DARK,
+        )
+        dot_t = ax.text(
+            x3 + q3_pad_x, b_base, "•",
+            color=b_col, fontsize=22.5, fontweight="bold", fontfamily="Arial",
+            ha="left", va="baseline", parse_math=False, zorder=5,
+        )
+        q3_drawn.extend(b_drawn)
+        q3_drawn.append(dot_t)
+        b3 = b_end
+        cur_y3 = b_end + 0.22
+    for t_obj in q3_drawn:
+        assert_text_inside_box(ax, t_obj, x3, r1_y + 1.30, x3 + col_w, r1_y + r1_h - 0.10, "3. Dados, métodos e limitações", pad=0.08)
+
     print(f"Row 1 bottoms: s1={b1:.2f}, s2={b2:.2f}, s3={b3:.2f} (limit {r1_y + r1_h:.2f})")
 
     # =========================================================================
-    # 4. FILEIRA 2: SECAO 4 - RESULTADOS + 4 KPIs + 3 FIGURAS (y = 14.60 a 35.40)
+    # 4. FILEIRA 2: SECAO 4 - RESULTADOS + 4 KPIs + 3 FIGURAS (y = 14.80 a 35.65)
     # =========================================================================
-    r2_y, r2_h = 14.60, 20.80
+    r2_y, r2_h = 14.80, 20.85
     b4, _ = draw_card(
         ax, 1.00, r2_y, 31.11, r2_h, "4", "Resultados",
-        SECTIONS["s4"][1], body_fontsize=23.5, max_body_bottom=17.65,
+        SECTIONS["s4"][1], body_fontsize=23.5, linespacing=1.28, max_body_bottom=17.90,
     )
-    print(f"Row 2 text bottom: s4={b4:.2f} (limit 17.65)")
+    print(f"Row 2 text bottom: s4={b4:.2f} (limit 17.90)")
 
-    draw_kpi_strip(ax, y_top=17.75, y_bot=20.65)
-    draw_figure_1(fig, ax, W, H)
-    draw_figure_2(fig, ax, W, H)
-    draw_figure_3(fig, ax, W, H)
+    draw_kpi_strip(ax, y_top=18.05, y_bot=20.90)
+    fig_dy = 0.20
+    draw_figure_1(fig, ax, W, H, dy=fig_dy)
+    draw_figure_2(fig, ax, W, H, dy=fig_dy)
+    draw_figure_3(fig, ax, W, H, dy=fig_dy)
 
     # =========================================================================
-    # 5. FILEIRA 3: SECOES 5, 6 E 7 (y = 35.75 a 40.95, h = 5.20)
+    # 5. FILEIRA 3: SECOES 5, 6 E 7 (y = 36.00 a 40.95, h = 4.95)
     # =========================================================================
-    r3_y, r3_h = 35.75, 5.20
-    b5, _ = draw_card(ax, x1, r3_y, col_w, r3_h, "5", "Retrato da afecção", SECTIONS["s5"][1], body_fontsize=22.5)
-    b6, _ = draw_card(ax, x2, r3_y, col_w, r3_h, "6", "Discussão e limitações", SECTIONS["s6"][1], body_fontsize=23.0)
-    b7, _ = draw_card(ax, x3, r3_y, col_w, r3_h, "7", "Conclusão", SECTIONS["s7"][1], body_fontsize=24.0)
+    r3_y, r3_h = 36.00, 4.95
+    b5, _ = draw_card(ax, x1, r3_y, col_w, r3_h, "5", "Retrato da afecção", SECTIONS["s5"][1], body_fontsize=22.0, linespacing=1.28)
+    b6, _ = draw_card(ax, x2, r3_y, col_w, r3_h, "6", "Discussão e limitações", SECTIONS["s6"][1], body_fontsize=22.5, linespacing=1.28)
+    b7, _ = draw_card(ax, x3, r3_y, col_w, r3_h, "7", "Conclusão", SECTIONS["s7"][1], body_fontsize=23.0, linespacing=1.30)
     print(f"Row 3 bottoms: s5={b5:.2f}, s6={b6:.2f}, s7={b7:.2f} (limit {r3_y + r3_h:.2f})")
 
     # =========================================================================
