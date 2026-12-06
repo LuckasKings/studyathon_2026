@@ -180,6 +180,150 @@ def _estilo_base_plotly(fig: go.Figure, titulo: str, height: int = 380) -> go.Fi
     return fig
 
 
+def aplicar_tema_plotly(fig: go.Figure, tema_escuro: bool) -> go.Figure:
+    """Adapta cores tipograficas, grades e anotacoes do grafico Plotly ao tema ativo."""
+    cor_texto = "#F1F5F9" if tema_escuro else "#0F172A"
+    cor_titulo = "#F8FAFC" if tema_escuro else "#0F172A"
+    cor_legenda = "#E2E8F0" if tema_escuro else "#0F172A"
+    cor_grid = "rgba(148,163,184,0.18)" if tema_escuro else "rgba(15,23,42,0.12)"
+    cor_fundo_anot = "rgba(15,23,42,0.88)" if tema_escuro else "rgba(255,255,255,0.92)"
+    cor_texto_anot = "#F8FAFC" if tema_escuro else "#0F172A"
+
+    fig.update_layout(
+        font=dict(color=cor_texto),
+        title_font=dict(color=cor_titulo),
+        legend_font=dict(color=cor_legenda),
+    )
+    fig.update_xaxes(
+        tickfont=dict(color=cor_texto),
+        title_font=dict(color=cor_texto),
+        gridcolor=cor_grid,
+    )
+    fig.update_yaxes(
+        tickfont=dict(color=cor_texto),
+        title_font=dict(color=cor_texto),
+        gridcolor=cor_grid,
+    )
+
+    if fig.layout.annotations:
+        for ann in fig.layout.annotations:
+            if ann.font is not None:
+                ann.font.color = cor_texto_anot
+            else:
+                ann.font = dict(color=cor_texto_anot)
+            if ann.bgcolor is not None:
+                ann.bgcolor = cor_fundo_anot
+
+    return fig
+
+
+def _aplicar_css_tema_claro() -> None:
+    """Injeta CSS limpo para leitura em modo claro mantendo o config base escuro."""
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        [data-testid="stHeader"] {
+            background-color: rgba(248, 250, 252, 0.95);
+            color: #0F172A;
+        }
+        [data-testid="stSidebar"] {
+            background-color: #F1F5F9;
+            color: #0F172A;
+            border-right: 1px solid #CBD5E1;
+        }
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+        .stApp p, .stApp li, .stApp label,
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stWidgetLabel"] p {
+            color: #0F172A;
+        }
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p {
+            color: #475569 !important;
+        }
+        [data-testid="stMetric"],
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 0.5rem;
+        }
+        [data-testid="stMetric"] {
+            padding: 0.75rem 0.9rem;
+        }
+        [data-testid="stMetricLabel"] p,
+        [data-testid="stMetricValue"] {
+            color: #0F172A !important;
+        }
+        [data-testid="stMetricDelta"],
+        [data-testid="stMetricDelta"] div {
+            color: #334155 !important;
+        }
+        [data-testid="stAlert"] {
+            background-color: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            color: #0F172A;
+        }
+        [data-testid="stExpander"] {
+            background-color: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 0.5rem;
+            color: #0F172A;
+        }
+        [data-testid="stExpander"] summary,
+        [data-testid="stExpander"] summary p {
+            color: #0F172A !important;
+        }
+        [role="tablist"] {
+            border-bottom: 1px solid #CBD5E1;
+        }
+        [role="tab"] {
+            color: #475569 !important;
+        }
+        [role="tab"][aria-selected="true"] {
+            color: #1D4ED8 !important;
+            border-bottom-color: #2563EB !important;
+        }
+        [data-baseweb="select"] > div,
+        [data-baseweb="input"] > div {
+            background-color: #FFFFFF !important;
+            border-color: #CBD5E1 !important;
+            color: #0F172A !important;
+        }
+        [data-baseweb="select"] span,
+        [data-baseweb="select"] input {
+            color: #0F172A !important;
+        }
+        [data-baseweb="tag"] {
+            background-color: #2563EB !important;
+        }
+        [data-baseweb="tag"] span {
+            color: #FFFFFF !important;
+        }
+        button[kind="secondary"],
+        [data-testid="baseButton-secondary"] {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border: 1px solid #CBD5E1 !important;
+        }
+        [data-testid="stDataFrame"] {
+            filter: invert(0.92) hue-rotate(180deg);
+            border: 1px solid #CBD5E1;
+            border-radius: 0.5rem;
+        }
+        [data-testid="stTooltipIcon"] svg {
+            color: #475569 !important;
+            fill: #475569 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def construir_grafico_pareto(df_pareto: pd.DataFrame, titulo_recorte: str, regiao_label: str) -> go.Figure:
     """Cria curva cumulativa de concentracao Pareto (2022-2023 vs. 2024-2025)."""
     fig = go.Figure()
@@ -681,8 +825,12 @@ def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
         ]
     )
     fig.add_hline(y=0, line_width=1, line_color="#94A3B8")
-    fig.update_yaxes(title_text="Impacto Financeiro (R$ milhões)")
-    return _estilo_base_plotly(fig, "Balanço Financeiro Estimado da Intervenção no SUS", height=320)
+    fig.update_yaxes(title_text="Impacto Financeiro Potencial (R$ milhões)")
+    return _estilo_base_plotly(
+        fig,
+        "Balanço Financeiro Potencial Estimado (Cenário Simulado no SUS)",
+        height=320,
+    )
 
 
 def construir_tabela_comparacao_literatura() -> pd.DataFrame:
@@ -699,50 +847,50 @@ def construir_tabela_comparacao_literatura() -> pd.DataFrame:
             "Eixo do Achado": "Persistência e Regressão à Média",
             "Referência Verificada": "Wammes et al. (2018) e Finkelstein et al. (N Engl J Med, 2020; doi:10.1056/NEJMsa1906848)",
             "Benchmark na Literatura": "Persistência de 24% a 48% com APS; queda de ~38 pp em Camden por regressão à média",
-            "Achado na Coorte SUS (Nexus)": "Persistência bienal de 7,17% (92,83% regridem); 59,70% do gasto vem de 21.380 novos entrantes",
-            "Leitura para Políticas Públicas": "Programas baseados apenas em listas históricas de egressos atingem < 5% do gasto futuro.",
+            "Achado na Coorte SUS (Nexus)": "92,83% deixam o Top 5% (gasto médio cai de R$ 19.806 para R$ 949/pac; mediana R$ 10); 59,70% do gasto vem de 21.380 novos entrantes",
+            "Leitura para Políticas Públicas": "Sair do Top 5% reflete retorno real ao padrão de baixo custo; listas históricas alcançam < 5% do gasto futuro.",
         },
         {
             "Eixo do Achado": "Predição de Entrada Incidente",
             "Referência Verificada": "Tamang et al. (BMJ Open, 2017; doi:10.1136/bmjopen-2016-011580) e Chechulin et al. (Healthc Policy, 2014)",
-            "Benchmark na Literatura": "Predição de cost blooms com dados administrativos completos e APS (C-statistic ~0,865)",
-            "Achado na Coorte SUS (Nexus)": "AUC-ROC = 0,7059 (70/30) e 0,7139 com efeitos fixos 27 UFs usando apenas SIA+SIH sem APS",
-            "Leitura para Políticas Públicas": "Mesmo sem prontuário ou APS, dados administrativos já estratificam risco antes da UTI.",
+            "Benchmark na Literatura": "Predição de picos de gasto com dados administrativos completos e APS (C-statistic ~0,865)",
+            "Achado na Coorte SUS (Nexus)": "AUC-ROC = 0,7059 (Brier = 0,0453; risco observado cresce 13x do 1º decil [0,91%] ao 10º [11,91%] vs. 12,05% predito) e 0,7139 com efeitos fixos por UF sem APS",
+            "Leitura para Políticas Públicas": "Mesmo sem prontuário ou APS, registros do SIA+SIH já estratificam e calibram risco antes da UTI.",
         },
         {
             "Eixo do Achado": "Sacubitril/Valsartana em IC (I50)",
             "Referência Verificada": "PARADIGM-HF, McMurray et al. (N Engl J Med, 2014; doi:10.1056/NEJMoa1409077)",
             "Benchmark na Literatura": "Hospitalização por IC HR = 0,79 e óbito CV HR = 0,80 vs. enalapril",
-            "Achado na Coorte SUS (Nexus)": "ATO em I50: OR = 0,7968 (Top 5%), OR = 0,8256 (óbito CV) e -26,1% no gasto SIH bruto",
-            "Leitura para Políticas Públicas": "Reproduz no SUS a proteção do ensaio clínico; gasto total sobe apenas pelo faturamento CEAF.",
+            "Achado na Coorte SUS (Nexus)": "ATO em I50: OR = 0,7968 (Top 5%), OR = 0,8256 (óbito CV) e -26,1% no gasto hospitalar SIH bruto",
+            "Leitura para Políticas Públicas": "No SUS, associou-se a menor internação e óbito de forma alinhada ao ensaio clínico; gasto total sobe apenas pelo faturamento CEAF.",
         },
         {
             "Eixo do Achado": "Clopidogrel em Doença Isquêmica (I20-I25)",
             "Referência Verificada": "CURE Trial, Yusuf et al. (N Engl J Med, 2001; doi:10.1056/NEJMoa010746)",
-            "Benchmark na Literatura": "Redução relativa de 20% em eventos CV maiores (RR = 0,80)",
+            "Benchmark na Literatura": "Risco 20% menor de eventos CV maiores (RR = 0,80)",
             "Achado na Coorte SUS (Nexus)": "ATO em I20-I25: OR = 0,2259 (Top 5%), OR = 0,3985 (óbito CV) e -R$ 1.974,16",
-            "Leitura para Políticas Públicas": "Sinal mais intenso no mundo real une eficácia do fármaco à vinculação ambulatorial contínua.",
+            "Leitura para Políticas Públicas": "Associação mais intensa no mundo real une o efeito do fármaco à vinculação ambulatorial contínua.",
         },
         {
             "Eixo do Achado": "Atorvastatina em Doença Isquêmica (I20-I25)",
             "Referência Verificada": "CTT Collaboration (Lancet, 2010; doi:10.1016/S0140-6736(10)61350-5)",
-            "Benchmark na Literatura": "Redução de 15% a 22% (RR ~0,78 a 0,85) por mmol/L de LDL-C em eventos maiores",
+            "Benchmark na Literatura": "Risco 15% a 22% menor (RR ~0,78 a 0,85) por mmol/L de LDL-C em eventos maiores",
             "Achado na Coorte SUS (Nexus)": "ATO em I20-I25: OR = 0,8792 (Top 5%) e OR = 0,8517 (óbito CV; p = 0,064)",
-            "Leitura para Políticas Públicas": "Magnitude no SUS converge estreitamente com a meta-análise de 170 mil participantes.",
+            "Leitura para Políticas Públicas": "Magnitude associada no SUS converge estreitamente com a meta-análise de 170 mil participantes.",
         },
         {
             "Eixo do Achado": "Dapagliflozina em IC e Custo Grupo 1A",
             "Referência Verificada": "DAPA-HF (NEJM, 2019; doi:10.1056/NEJMoa1911303) e Naves et al. (Lancet Reg Health Am, 2024; doi:10.1016/j.lana.2024.100968)",
             "Benchmark na Literatura": "HR = 0,70 em piora de IC (com e sem DM2); custo SUS ~R$ 125/mês (US$ 299,90/ano)",
             "Achado na Coorte SUS (Nexus)": "0/49.193 sem DM2 em 2022-23 (PCDT); OR = 1,33 n.s. em IC+DM2; R$ 154,08M em S6 BPS",
-            "Leitura para Políticas Públicas": "Revela lacuna de implementação do PCDT em 2022-23 e exige ajuste BPS fora do SIA.",
+            "Leitura para Políticas Públicas": "Revela lacuna de implementação do PCDT em 2022-23 e exige valoração externa BPS fora do SIA.",
         },
         {
             "Eixo do Achado": "Seguimento Clínico, UFs e Restrição Fiscal",
             "Referência Verificada": "Hernandez et al. (JAMA, 2010; doi:10.1001/jama.2010.533), Oliveira GMM et al. (Arq Bras Cardiol, 2024) e Castro/Funcia (2019)",
-            "Benchmark na Literatura": "Seguimento precoce reduz reinternações; IC/IAM/AVC pressionam SIH sob EC nº 95 e LC nº 200",
-            "Achado na Coorte SUS (Nexus)": "Cardiologista reduz -21,9% o gasto positivo; SP vs. SC/PE/RN; 10% menos entrantes poupa R$ 53,47M",
-            "Leitura para Políticas Públicas": "Alocar prevenção pelo gasto proporcional e cobertura CEAF potencializa alívio fiscal no SUS.",
+            "Benchmark na Literatura": "Seguimento precoce associa-se a menos reinternações; IC/IAM/AVC pressionam SIH sob EC nº 95 e LC nº 200",
+            "Achado na Coorte SUS (Nexus)": "Consulta com cardiologista associou-se a gasto positivo 21,9% menor; SP vs. SC/PE/RN; cenário simulado (-10% entrantes) estima R$ 53,47M",
+            "Leitura para Políticas Públicas": "Alocar prevenção pelo gasto proporcional e cobertura CEAF (farmácia de alto custo) potencializa alívio fiscal estimado no SUS.",
         },
     ]
     return pd.DataFrame(linhas)
@@ -836,7 +984,7 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
                 customdata=[
                     "DAPA-HF (McMurray et al., NEJM 2019): piora de IC ou morte CV",
                     "CURE Trial (Yusuf et al., NEJM 2001): eventos CV maiores",
-                    "CTT Collaboration (Lancet 2010): redução por mmol/L de LDL-C",
+                    "CTT Collaboration (Lancet 2010): menor risco por mmol/L de LDL-C",
                     "PARADIGM-HF (McMurray et al., NEJM 2014): morte cardiovascular",
                     "PARADIGM-HF (McMurray et al., NEJM 2014): hospitalização por IC",
                 ],
@@ -859,7 +1007,7 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
                 cliponaxis=False,
                 customdata=[
                     "Subgrupo I50 + DM2 em 2022-23 (sinal não significativo, n limitado)",
-                    "Subgrupo I20-I25 (OR = 0,2259 para Top 5%; efeito combinado ao seguimento)",
+                    "Subgrupo I20-I25 (Razão de Chances OR = 0,2259 para Top 5%; associação combinada ao seguimento)",
                     "Subgrupo I20-I25 (OR = 0,8792 para Top 5%; OR óbito CV = 0,8517)",
                     "Subgrupo I50 (OR = 0,8256 para óbito cardiovascular intra-hospitalar)",
                     "Subgrupo I50 (OR = 0,7968 para entrada/permanência no Top 5%)",
@@ -1594,6 +1742,27 @@ def construir_resumos_assistenciais(
         pct_gasto_inc = 0.0
         soma_gasto_inc = 0.0
 
+    trans_rows = (
+        df_traj[df_traj["trajetoria_cv"] == "Transitorio_Saiu"]
+        if not df_traj.empty and "trajetoria_cv" in df_traj.columns
+        else pd.DataFrame()
+    )
+    if not trans_rows.empty:
+        gasto_trans_base = float(trans_rows.iloc[0]["gasto_medio_base_cv"])
+        gasto_trans_out = float(trans_rows.iloc[0]["gasto_medio_out_cv"])
+        mediana_trans_out = float(trans_rows.iloc[0]["mediana_gasto_cv_out"])
+    else:
+        gasto_trans_base = 19806.0
+        gasto_trans_out = 949.0
+        mediana_trans_out = 10.0
+
+    n_pac_total = int(resumo.get("n_pacientes", 0))
+    media_geral_cv = (
+        float(resumo.get("soma_gasto_out_cv", 0.0)) / n_pac_total
+        if n_pac_total > 0
+        else 2001.0
+    )
+
     res_dict = resultados if isinstance(resultados, dict) else {}
     traj_desc = res_dict.get("descritiva_e_dinamica_temporal", {}).get(
         "linha_de_base_e_desfechos_por_trajetoria", {}
@@ -1635,59 +1804,66 @@ def construir_resumos_assistenciais(
     )
 
     if recorte_sel == "Geral_CV":
-        ceaf_obs = f"apenas {fmt_pct(ceaf_inc_pct, 1)} usavam CEAF cardioprotetor na linha de base"
+        ceaf_obs = (
+            f"apenas {fmt_pct(ceaf_inc_pct, 1)} retiravam medicamentos cardioprotetores "
+            "no CEAF (farmácia de alto custo do SUS) na linha de base"
+        )
     else:
         ceaf_obs = (
-            f"na coorte nacional, apenas {fmt_pct(ceaf_inc_pct, 1)} dos entrantes usavam CEAF na base"
+            f"na coorte nacional, apenas {fmt_pct(ceaf_inc_pct, 1)} dos entrantes retiravam "
+            "medicamentos cardioprotetores no CEAF (farmácia de alto custo do SUS) na base"
         )
 
     cartao_1 = {
-        "titulo": "1. Regressão à Média e Novos Entrantes",
+        "titulo": "1. Saída do Top 5%, Queda Real do Gasto e Novos Entrantes",
         "destaque": (
             f"{fmt_pct(regressao_pct, 2)} deixam o Top 5% | "
-            f"{fmt_pct(pct_gasto_inc, 2)} do gasto nos entrantes"
+            f"Gasto médio cai de {fmt_brl(gasto_trans_base, 0)} para {fmt_brl(gasto_trans_out, 0)}/pac"
         ),
         "corpo": (
             f"Apenas {fmt_pct(persistencia_pct, 2)} persistem no Top 5% entre biênios. "
-            f"Os {fmt_int(n_inc)} novos entrantes respondem por {fmt_pct(pct_gasto_inc, 2)} "
-            f"do gasto CV em 2024-2025 ({fmt_brl_compacto(soma_gasto_inc)}), e {ceaf_obs}."
+            f"Quem sai do topo tem queda efetiva no gasto médio de {fmt_brl(gasto_trans_base, 0)} para "
+            f"{fmt_brl(gasto_trans_out, 0)}/paciente (mediana {fmt_brl(mediana_trans_out, 0)}, abaixo da média geral de "
+            f"{fmt_brl(media_geral_cv, 0)}), mostrando retorno real ao baixo custo. Já os {fmt_int(n_inc)} novos entrantes "
+            f"respondem por {fmt_pct(pct_gasto_inc, 2)} do gasto CV em 2024-2025 ({fmt_brl_compacto(soma_gasto_inc)}), e {ceaf_obs}."
         ),
         "rodape": "Olhar apenas para o gasto passado perde a grande maioria dos próximos casos graves.",
     }
 
     txt_clop = (
-        f"Clopidogrel em I20-I25 (ATO): OR = {fmt_dec(or_clop_top5, 4)} para Top 5%, "
-        f"OR = {fmt_dec(or_clop_obt, 4)} para óbito CV e {fmt_brl_sinal(gasto_clop, 2)} no gasto"
+        f"Clopidogrel em I20-I25 associou-se a menor chance (OR = Razão de Chances) de entrar no Top 5% "
+        f"(OR = {fmt_dec(or_clop_top5, 4)}), menor chance de óbito CV (OR = {fmt_dec(or_clop_obt, 4)}) e "
+        f"menor gasto ({fmt_brl_sinal(gasto_clop, 2)})"
     )
     txt_sacub = (
-        f"Sacubitril/Valsartana em I50 (ATO): OR = {fmt_dec(or_sacub_top5, 4)} para Top 5% "
-        f"e OR = {fmt_dec(or_sacub_obt, 4)} para óbito CV"
+        f"Sacubitril/Valsartana em I50 associou-se a menor chance de entrar no Top 5% "
+        f"(OR = {fmt_dec(or_sacub_top5, 4)}) e menor chance de óbito CV (OR = {fmt_dec(or_sacub_obt, 4)})"
     )
     if recorte_sel == "Coracao_IC_I30_I52":
         sub_label = "I50" if somente_ic_i50 else "I30-I52 / I50"
         destaque_2 = f"Sacubitril (I50): OR {fmt_dec(or_sacub_top5, 4)} | Clopidogrel (I20-I25): OR {fmt_dec(or_clop_top5, 4)}"
-        corpo_2 = f"No foco {sub_label}, destaque para {txt_sacub}. Em paralelo, {txt_clop}."
+        corpo_2 = f"No foco {sub_label} (grupos comparáveis na ponderação ATO), {txt_sacub}. Em paralelo, {txt_clop}."
     else:
         destaque_2 = f"Clopidogrel (I20-I25): OR {fmt_dec(or_clop_top5, 4)} | Sacubitril (I50): OR {fmt_dec(or_sacub_top5, 4)}"
-        corpo_2 = f"Em subgrupos homogêneos equilibrados no estimador ATO: {txt_clop}. Além disso, {txt_sacub}."
+        corpo_2 = f"Em subgrupos clinicamente comparáveis (ponderação ATO): {txt_clop}. Além disso, {txt_sacub}."
 
     cartao_2 = {
-        "titulo": "2. Onde Agir com Maior Retorno Clínico-Econômico",
+        "titulo": "2. Associações Clínico-Econômicas no Mundo Real",
         "destaque": destaque_2,
         "corpo": corpo_2,
-        "rodape": "Terapia cardioprotetora no CEAF reduz desfecho crítico e pressão hospitalar.",
+        "rodape": "O uso de terapia cardioprotetora no CEAF associou-se a menor risco de desfecho crítico e menor pressão hospitalar.",
     }
 
     cartao_3 = {
         "titulo": "3. Tradução Prática para o SUS",
         "destaque": "Rastrear risco antes da 1ª internação de alto custo",
         "corpo": (
-            f"Em vez de focar apenas no gasto passado, equipes devem buscar os {fmt_int(n_inc)} "
-            f"futuros super-utilizadores ({fmt_pct(taxa_entrada_pct, 1)} dos não-Top5 do recorte) "
-            f"por sinais basais (UPA >= 3x, internação prévia, IC/isquemia/DRC e lacuna de CEAF; "
-            f"potencial de {fmt_brl(econ_inc, 0)} por incidente evitado)."
+            f"Em vez de acompanhar apenas quem já gastou muito, equipes podem priorizar os {fmt_int(n_inc)} "
+            f"pacientes com maior risco de novo pico ({fmt_pct(taxa_entrada_pct, 1)} dos não-Top5 do recorte) "
+            f"por sinais prévios: UPA >= 3x, internação hospitalar prévia (SIH), IC/isquemia/doença renal e ausência no CEAF "
+            f"(economia potencial estimada de {fmt_brl(econ_inc, 0)} por caso evitado nos cenários simulados)."
         ),
-        "rodape": "Navegação ambulatorial ativa substitui reinternação evitável de alta complexidade.",
+        "rodape": "Navegação ambulatorial oportuna pode ajudar a prevenir reinternações de alta complexidade.",
     }
 
     return [cartao_1, cartao_2, cartao_3]
@@ -1701,6 +1877,16 @@ def construir_cartoes_econometricos(resultados: dict[str, Any]) -> list[dict[str
     )
     auc_teste = float(m1_val.get("auc_roc_teste", 0.7059))
     brier_teste = float(m1_val.get("brier_score_teste", 0.0453))
+    cal_decis = m1_val.get("calibracao_decis_teste", [])
+    if isinstance(cal_decis, list) and len(cal_decis) >= 10:
+        obs_d1 = float(cal_decis[0].get("risco_observado_pct", 0.913))
+        obs_d10 = float(cal_decis[-1].get("risco_observado_pct", 11.913))
+        pred_d10 = float(cal_decis[-1].get("risco_predito_medio_pct", 12.051))
+    else:
+        obs_d1 = 0.913
+        obs_d10 = 11.913
+        pred_d10 = 12.051
+    razao_decis = int(round(obs_d10 / obs_d1)) if obs_d1 > 0 else 13
 
     m2 = resultados.get("modelo_2_two_part_gasto_cv", {})
     park = m2.get("teste_de_park_modificado", {})
@@ -1770,13 +1956,13 @@ def construir_cartoes_econometricos(resultados: dict[str, Any]) -> list[dict[str
             "titulo": "1. Acesso CEAF e Subgrupos Homogêneos",
             "destaque": f"Overlap Weights (ATO): max SMD = {fmt_dec(max_smd_ato, 4)}",
             "corpo": (
-                f"Equilíbrio exato de covariáveis (SMD basal até {fmt_dec(max_smd_antes, 3)} zerado para "
-                f"{fmt_dec(max_smd_ato, 4)}; 100% < 0,10). Clopidogrel em I20-I25: OR {fmt_dec(or_clop_top5, 4)} "
-                f"(Top 5%), OR {fmt_dec(or_clop_obt, 4)} (óbito CV) e {fmt_brl_sinal(gasto_clop, 2)}. "
-                f"Sacubitril/Valsartana em I50: OR {fmt_dec(or_sacub_top5, 4)} (Top 5%) e "
-                f"OR {fmt_dec(or_sacub_obt, 4)} (óbito CV)."
+                f"Equilíbrio exato entre perfis clínicos (desequilíbrio SMD basal até {fmt_dec(max_smd_antes, 3)} "
+                f"zerado para {fmt_dec(max_smd_ato, 4)}; 100% < 0,10). Clopidogrel em I20-I25 associou-se a menor chance "
+                f"(OR = {fmt_dec(or_clop_top5, 4)} para Top 5%, OR = {fmt_dec(or_clop_obt, 4)} para óbito CV) e menor gasto "
+                f"({fmt_brl_sinal(gasto_clop, 2)}). Sacubitril/Valsartana em I50 associou-se a OR = {fmt_dec(or_sacub_top5, 4)} "
+                f"(Top 5%) e OR = {fmt_dec(or_sacub_obt, 4)} (óbito CV)."
             ),
-            "rodape": "Comparação estratificada por indicação reduz confundimento por gravidade.",
+            "rodape": "Comparação por indicação clínica atenua viés de gravidade.",
         },
         {
             "titulo": "2. Rigor Econométrico Validado Empiricamente",
@@ -1786,11 +1972,12 @@ def construir_cartoes_econometricos(resultados: dict[str, Any]) -> list[dict[str
             ),
             "corpo": (
                 f"Two-Part GLM validado pelo Teste de Park Modificado (lambda = {fmt_dec(lambda_park, 4)}, "
-                f"{familia_park}, EP cluster UF) e Teste de Pregibon (eta^2 = {fmt_dec(eta2_preg, 4)}, "
-                f"p {fmt_pvalor(p_preg)}). Logit em holdout 70/30 atingiu AUC-ROC = {fmt_dec(auc_teste, 4)} "
-                f"e Brier = {fmt_dec(brier_teste, 4)}."
+                f"{familia_park}, erro-padrão por UF) e Pregibon (eta^2 = {fmt_dec(eta2_preg, 4)}, "
+                f"p {fmt_pvalor(p_preg)}). Na predição de risco (holdout 70/30), obteve AUC-ROC = {fmt_dec(auc_teste, 4)} "
+                f"e Brier = {fmt_dec(brier_teste, 4)}: na calibração por decis, o risco observado cresce {razao_decis} vezes "
+                f"do 1º decil ({fmt_pct(obs_d1, 2)}) ao 10º decil ({fmt_pct(obs_d10, 2)}, frente a {fmt_pct(pred_d10, 2)} predito)."
             ),
-            "rodape": "Zero vazamento temporal: covariáveis 2022-2023 e desfechos 2024-2025.",
+            "rodape": "Zero vazamento temporal: preditores de 2022-2023 e desfechos de 2024-2025.",
         },
         {
             "titulo": "3. Consistência nas 6 Sensibilidades (S1-S6)",
@@ -1829,7 +2016,7 @@ def _carregar_metadados() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any
     return opcoes, dicionario, resultados
 
 
-def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
+def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None, modo_escuro: bool = True) -> None:
     """Exibe 3 cartoes executivos, comparacao com a literatura e 4 abas tecnicas sem despejar JSON bruto."""
     st.subheader("5. Evidência Econométrica Ajustada (Entrega A)")
     if not resultados:
@@ -1855,13 +2042,19 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
     st.markdown("### Comparação dos Principais Achados com a Literatura Científica")
     st.caption(
         "Síntese estruturada entre benchmarks internacionais e nacionais (concentração no Top 5%, regressão à média, "
-        "predição de entrada incidente, ensaios clínicos pivô, seguimento clínico e restrição fiscal) e os resultados da coorte SUS Nexus."
+        "predição e calibração de entrada incidente, ensaios clínicos pivô, seguimento clínico e restrição fiscal) e os resultados da coorte SUS Nexus."
     )
     col_lit_1, col_lit_2 = st.columns(2)
     with col_lit_1:
-        st.plotly_chart(construir_grafico_benchmark_literatura(), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_benchmark_literatura(), modo_escuro),
+            use_container_width=True,
+        )
     with col_lit_2:
-        st.plotly_chart(construir_grafico_benchmark_farmaco(), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_benchmark_farmaco(), modo_escuro),
+            use_container_width=True,
+        )
     st.dataframe(construir_tabela_comparacao_literatura(), use_container_width=True, hide_index=True)
 
     df_m1_m2 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith(("Modelo 1", "Modelo 2"))]
@@ -1878,17 +2071,20 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
     )
     with tab_spec:
         st.caption(
-            "Testes formais de especificação empírica (Park Modificado, Pregibon, holdout 70/30 AUC-ROC/Brier e balanço SMD em IPTW/ATO)."
+            "Testes formais de especificação empírica: Park Modificado, Pregibon, holdout 70/30 "
+            "(AUC-ROC = poder de discriminação; Brier = precisão probabilística) e equilíbrio SMD entre grupos (IPTW/ATO)."
         )
         st.dataframe(df_spec, use_container_width=True, hide_index=True, height=380)
     with tab_m12:
         st.caption(
-            "Efeitos marginais médios (AME) do Logit Multinomial, razões de chance (OR) do Logit Binário e efeitos em reais via Two-Part G-computation."
+            "Efeitos marginais médios (AME, variação em pontos percentuais), razões de chance (OR, abaixo de 1 indica menor risco observado) "
+            "e diferenças ajustadas em reais via Two-Part G-computation."
         )
         st.dataframe(df_m1_m2, use_container_width=True, hide_index=True, height=380)
     with tab_m3:
         st.caption(
-            "Farmacoeconomia estratificada por indicação clínica (I20-I25 e I50) comparando modelo multivariado, IPTW e Overlap Weights (ATO)."
+            "Farmacoeconomia observacional estratificada por indicação clínica (I20-I25 e I50) comparando "
+            "modelo multivariado, IPTW e Overlap Weights (ATO) para equilibrar gravidade basal."
         )
         st.dataframe(df_m3, use_container_width=True, hide_index=True, height=380)
     with tab_sens:
@@ -1958,10 +2154,9 @@ def _renderizar_contexto_pecot() -> None:
                     "menor custo."
                 )
                 st.markdown(
-                    "- **H2 (Sinal de acesso ao CEAF):** A adesão à assistência farmacêutica "
-                    "especializada (CEAF) associa-se à redução de internações extremas e óbito "
-                    "intra-hospitalar nos estratos coronariano (`I20-I25`) e insuficiência cardíaca "
-                    "(`I50`)."
+                    "- **H2 (Sinal de acesso ao CEAF):** A adesão a medicamentos cardiovasculares do "
+                    "CEAF (farmácia de alto custo do SUS) associa-se a menor risco de internações extremas "
+                    "(SIH) e de óbito intra-hospitalar nos estratos coronariano (`I20-I25`) e insuficiência cardíaca (`I50`)."
                 )
         with col_ctx2:
             with st.container(border=True):
@@ -1974,7 +2169,7 @@ def _renderizar_contexto_pecot() -> None:
                 st.markdown(
                     "- **E (Exposição):** Fatores basais (`2022-2023`) "
                     "clínicos, assistenciais (UPA >= 3x, cardiologista, ecocardiograma), equidade "
-                    "(região/UF, raça/cor) e acesso a terapias cardioprotetoras no CEAF (`sia_am`: "
+                    "(região/UF, raça/cor) e acesso a terapias cardioprotetoras no CEAF (farmácia de alto custo, `sia_am`: "
                     "Dapagliflozina, Sacubitril/Valsartana, Atorvastatina, Clopidogrel) estratificadas "
                     "em `I20-I25` e `I50`."
                 )
@@ -2014,8 +2209,20 @@ def main() -> None:
 
     # --- Sidebar de Filtros ---
     with st.sidebar:
+        modo_escuro = st.toggle(
+            "Tema escuro",
+            value=True,
+            help="Alterna instantaneamente a aparência do painel entre modo escuro e modo claro.",
+        )
+        if not modo_escuro:
+            _aplicar_css_tema_claro()
+
         st.header("Filtros Demográficos e Regionais")
-        if st.button("Limpar filtros (Brasil)", use_container_width=True):
+        if st.button(
+            "Limpar filtros (Brasil)",
+            use_container_width=True,
+            help="Remove todas as seleções demográficas e regionais para visualizar novamente o total nacional.",
+        ):
             for key in ("filtro_regiao", "filtro_uf", "filtro_faixa", "filtro_sexo", "filtro_raca"):
                 st.session_state[key] = []
             st.rerun()
@@ -2025,6 +2232,7 @@ def main() -> None:
             options=opcoes["regiao_res"],
             default=[],
             key="filtro_regiao",
+            help="Filtra os pacientes pela macrorregião do município de residência. Deixe vazio para incluir todo o Brasil.",
         )
         if regioes_sel:
             ufs_disp = sorted(
@@ -2038,18 +2246,21 @@ def main() -> None:
             options=ufs_disp,
             default=[],
             key="filtro_uf",
+            help="Filtra por estado (UF) de residência do paciente. Quando uma macrorregião é marcada acima, lista apenas seus estados.",
         )
         faixas_sel = st.multiselect(
             "Faixa Etária",
             options=opcoes["faixa_etaria"],
             default=[],
             key="filtro_faixa",
+            help="Filtra pela faixa de idade do paciente (adultos com 18 anos ou mais) no primeiro registro cardiometabólico observado.",
         )
         sexos_sel = st.multiselect(
             "Sexo",
             options=opcoes["sexo"],
             default=[],
             key="filtro_sexo",
+            help="Filtra pelo sexo registrado no sistema de saúde (Masculino ou Feminino).",
         )
         racas_sel = st.multiselect(
             "Raça/Cor",
@@ -2057,6 +2268,7 @@ def main() -> None:
             default=[],
             format_func=lambda k: ROTULOS_RACA_COR.get(k, k),
             key="filtro_raca",
+            help="Filtra por raça/cor registrada nos atendimentos do SUS, permitindo avaliar desigualdades regionais e clínicas.",
         )
         st.caption(
             "Leitura exclusiva de dados/deploy/ via DuckDB e Parquet (< 1s). "
@@ -2067,8 +2279,9 @@ def main() -> None:
     st.title("Super-Utilizadores Cardiovasculares no SUS: Persistência, Regressão à Média e Lacuna Terapêutica")
     st.markdown(
         "**Objetivo Clínico (PECOT):** Em adultos ativos da coorte Nexus Cardiometabólico vivos ao final de 2023 "
-        "(N = 460.627), mensurar a persistência versus regressão à média no Top 5% de gasto cardiovascular (2022-2023 vs. 2024-2025), "
-        "identificar os determinantes de novos entrantes incidentes e avaliar o impacto da lacuna de terapias cardioprotetoras no CEAF."
+        "(N = 460.627), mensurar quantos permanecem versus quantos deixam o Top 5% de gasto cardiovascular (2022-2023 vs. 2024-2025), "
+        "identificar fatores associados à entrada de novos casos extremos e avaliar como a lacuna de medicamentos cardioprotetores no CEAF "
+        "(farmácia de alto custo do SUS) se associa a gastos (SIH: internações; SIA: atendimentos ambulatoriais) e óbitos intra-hospitalares."
     )
     _renderizar_contexto_pecot()
 
@@ -2079,6 +2292,11 @@ def main() -> None:
             options=list(RECORTES_CLINICOS.keys()),
             format_func=lambda k: RECORTES_CLINICOS[k],
             horizontal=True,
+            help=(
+                "Alterna todo o painel entre: (1) Geral Cardiovascular (CIDs I00-I99), "
+                "(2) Doença Isquêmica do Coração (I20-I25, como angina e infarto) e "
+                "(3) Outras Doenças do Coração e Insuficiência Cardíaca (I30-I52 / I50)."
+            ),
         )
     with col_sel2:
         somente_ic_i50 = False
@@ -2086,6 +2304,7 @@ def main() -> None:
             somente_ic_i50 = st.checkbox(
                 "Focar somente Insuficiência Cardíaca (CID-10 I50)",
                 value=False,
+                help="Restringe o recorte I30-I52 exclusivamente aos pacientes com diagnóstico de Insuficiência Cardíaca (CID-10 I50).",
             )
 
     filtros = FiltrosCubo(
@@ -2129,16 +2348,28 @@ def main() -> None:
             value=fmt_int(n_pac),
             delta=f"{fmt_pct(pct_ativos)} ativos em 2024-2025 ({fmt_int(resumo['n_ativos_2425'])} / {fmt_int(n_pac)})",
             delta_color="off",
+            help=(
+                "Total de adultos vivos até 31/12/2023 que atendem aos filtros ativos. "
+                "A linha inferior mostra a taxa de rastreabilidade: quantos voltaram a ter "
+                "atendimento ambulatorial (SIA) ou internação (SIH) em 2024-2025."
+            ),
         )
     with k2:
         st.metric(
-            label="Persistência no Top 5% CV",
-            value=fmt_pct(float(resumo["taxa_persistencia_pct"])),
+            label="Saída do Top 5% vs. Novos Entrantes",
+            value=f"{fmt_pct(float(resumo['taxa_regressao_pct']))} saíram",
             delta=(
-                f"{fmt_int(resumo['n_persistentes_top5'])} / {fmt_int(resumo['n_top5_base'])} do Top 5% basal | "
-                f"Regressão: {fmt_pct(float(resumo['taxa_regressao_pct']))}"
+                f"Persistência: {fmt_pct(float(resumo['taxa_persistencia_pct']))} "
+                f"({fmt_int(resumo['n_persistentes_top5'])}/{fmt_int(resumo['n_top5_base'])}) | "
+                f"Novos entrantes: {fmt_int(resumo['n_incidentes_top5'])}"
             ),
             delta_color="off",
+            help=(
+                "Mostra a dinâmica do Top 5% (os 5% de maior gasto CV). Entre quem estava no Top 5% em 2022-2023, "
+                "a maioria deixou o topo em 2024-2025 (regressão à média) com queda real do gasto médio "
+                "(no Brasil: de R$ 19.806 para R$ 949/pac, mediana R$ 10, abaixo da média geral de R$ 2.001). "
+                "Também informa quantos novos entrantes passaram a integrar o Top 5% no segundo biênio."
+            ),
         )
     with k3:
         rotulo_quantil = "Quantil exato" if resumo["fonte_quantil"] == "exato" else "Quantil ponderado"
@@ -2155,20 +2386,30 @@ def main() -> None:
                 f"Mediana recorte {fmt_brl(float(resumo['mediana_gasto_out']), 0)} ({rotulo_quantil})"
             )
         st.metric(
-            label=f"Gasto no Seguimento 2024-2025 ({titulo_recorte.split('(')[0].strip()})",
+            label=f"Gasto CV 2024-2025 ({titulo_recorte.split('(')[0].strip()})",
             value=valor_gasto_kpi,
             delta=detalhe_gasto,
             delta_color="off",
+            help=(
+                "Gasto total do SUS em 2024-2025 somando internações hospitalares (SIH) e atendimentos "
+                "ambulatoriais de alta complexidade (SIA). A mediana mostra o gasto do paciente típico "
+                "(50% gastam menos que esse valor) e o IIQ mostra a dispersão dos 50% centrais."
+            ),
         )
     with k4:
         st.metric(
-            label="Mortalidade Intra-Hospitalar CV (2024-2025)",
+            label="Mortalidade CV Intra-Hosp. (2024-2025)",
             value=fmt_pct(float(resumo["taxa_mortalidade_cv_pct"]), 2),
             delta=(
                 f"{fmt_int(resumo['n_obitos_cv_2425'])} óbitos / {fmt_int(n_pac)} pac | "
                 f"{fmt_dec(float(resumo['int_por_100_pac']), 1)} AIHs por 100 pac"
             ),
             delta_color="off",
+            help=(
+                "Proporção de pacientes do recorte com óbito registrado durante internação cardiovascular "
+                "no SIH/SUS em 2024-2025 (não inclui óbitos ocorridos fora do hospital). "
+                "AIHs por 100 pac indica o volume de internações hospitalares a cada 100 pacientes."
+            ),
         )
 
     st.caption(
@@ -2186,17 +2427,29 @@ def main() -> None:
     st.subheader("1. Concentração Pareto e Composição do Gasto (Hospitalar vs. Ambulatorial)")
     c1, c2 = st.columns(2)
     with c1:
-        st.plotly_chart(construir_grafico_pareto(df_pareto, titulo_recorte, regiao_anual), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_pareto(df_pareto, titulo_recorte, regiao_anual), modo_escuro),
+            use_container_width=True,
+        )
     with c2:
-        st.plotly_chart(construir_grafico_composicao_sih_sia(df_traj), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_composicao_sih_sia(df_traj), modo_escuro),
+            use_container_width=True,
+        )
 
     # --- Secao 2: Dinamica das 4 Trajetorias ---
     st.subheader("2. Dinâmica das 4 Trajetórias: Regressão à Média, Custo e Mortalidade")
     t1, t2 = st.columns(2)
     with t1:
-        st.plotly_chart(construir_grafico_trajetorias_gasto(df_traj), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_trajetorias_gasto(df_traj), modo_escuro),
+            use_container_width=True,
+        )
     with t2:
-        st.plotly_chart(construir_grafico_trajetorias_mortalidade(df_traj), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_trajetorias_mortalidade(df_traj), modo_escuro),
+            use_container_width=True,
+        )
 
     if not df_traj.empty:
         df_traj_tab = pd.DataFrame(
@@ -2215,47 +2468,76 @@ def main() -> None:
         )
         st.dataframe(df_traj_tab, use_container_width=True, hide_index=True)
 
+    trans_info = (
+        df_traj[df_traj["trajetoria_cv"] == "Transitorio_Saiu"]
+        if not df_traj.empty and "trajetoria_cv" in df_traj.columns
+        else pd.DataFrame()
+    )
+    if not trans_info.empty:
+        g_trans_base = float(trans_info.iloc[0]["gasto_medio_base_cv"])
+        g_trans_out = float(trans_info.iloc[0]["gasto_medio_out_cv"])
+        med_trans_out = float(trans_info.iloc[0]["mediana_gasto_cv_out"])
+    else:
+        g_trans_base, g_trans_out, med_trans_out = 19806.0, 949.0, 10.0
+    g_media_geral = float(resumo["soma_gasto_out_cv"]) / n_pac if n_pac > 0 else 2001.0
+
     st.info(
-        "Ancoragem na literatura: na coorte Nexus (alta complexidade SIA+SIH sem APS), o Top 5% concentra 64,6% do gasto e exibe 92,8% de regressão à média bienal (persistência de 7,2%), padrão mais agudo que o benchmark com APS de Wammes et al. (BMJ Open, 2018: ~55% de concentração e 24% a 48% de persistência) e alinhado ao hotspotting de Finkelstein et al. (N Engl J Med, 2020). Veja a síntese completa de todos os achados em Comparação com a Literatura Científica (Seção 5)."
+        f"Saída do Top 5% vs. queda real de gasto: no recorte ativo, {fmt_pct(float(resumo['taxa_regressao_pct']), 1)} "
+        f"dos pacientes do Top 5% basal saíram do grupo de maior custo (persistência de {fmt_pct(float(resumo['taxa_persistencia_pct']), 1)}). "
+        f"Essa saída reflete redução efetiva de dispêndio: o gasto médio desse grupo caiu de {fmt_brl(g_trans_base, 0)} para "
+        f"{fmt_brl(g_trans_out, 0)}/paciente (mediana de {fmt_brl(med_trans_out, 0)}, abaixo da média geral de {fmt_brl(g_media_geral, 0)}). "
+        "Na coorte nacional (alta complexidade SIA+SIH sem APS), esse giro é mais agudo que o benchmark internacional com APS "
+        "(Wammes et al., BMJ Open 2018: ~55% de concentração e 24% a 48% de persistência) e alinhado ao estudo de Finkelstein et al. (NEJM, 2020)."
     )
 
     # --- Secao 3: Serie Anual e Comparacao Regional / Equidade / CEAF ---
     st.subheader("3. Evolução Anual (2022-2025), Disparidades Regionais, Equidade e CEAF")
     s1, s2 = st.columns(2)
     with s1:
-        st.plotly_chart(construir_grafico_serie_anual(df_anual, titulo_recorte, regiao_anual), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_serie_anual(df_anual, titulo_recorte, regiao_anual), modo_escuro),
+            use_container_width=True,
+        )
     with s2:
         eixo_sel = st.selectbox(
             "Eixo de comparação (risco incidente e mortalidade)",
             options=list(EIXOS_EQUIDADE_REGIONAL.keys()),
             format_func=lambda k: EIXOS_EQUIDADE_REGIONAL[k],
             index=2,
+            help="Escolha qual dimensão demográfica ou assistencial comparar quanto à entrada no Top 5% e à mortalidade intra-hospitalar CV.",
         )
         df_dim = consultar_comparacao_dimensao(filtros, dimensao=eixo_sel)
-        st.plotly_chart(construir_grafico_equidade_ceaf(df_dim, eixo_sel), use_container_width=True)
+        st.plotly_chart(
+            aplicar_tema_plotly(construir_grafico_equidade_ceaf(df_dim, eixo_sel), modo_escuro),
+            use_container_width=True,
+        )
 
     df_uf_prop = consultar_proporcionalidade_uf(filtros)
     st.markdown("#### Proporcionalidade por UF: Gasto Médio por Paciente vs. Cobertura Preventiva (CEAF)")
-    st.plotly_chart(construir_grafico_proporcionalidade_uf(df_uf_prop), use_container_width=True)
+    st.plotly_chart(
+        aplicar_tema_plotly(construir_grafico_proporcionalidade_uf(df_uf_prop), modo_escuro),
+        use_container_width=True,
+    )
     st.info(
         "**Gasto bruto versus proporcionalidade:** São Paulo lidera o gasto bruto cardiovascular "
         "(R$ 310,1 milhões, 40,2% da amostra), mas fica em 19º lugar no gasto médio por paciente "
-        "(R$ 1.675/paciente), aliado à maior cobertura basal de CEAF cardioprotetor (29,6%). "
+        "(R$ 1.675/paciente), aliado à maior cobertura basal de medicamentos no CEAF (farmácia de alto custo do SUS, 29,6%). "
         "Em contrapartida, estados com baixa cobertura preventiva concentram maior gasto proporcional "
-        "e dependência hospitalar: RN (R$ 3.259/paciente; 8,1% CEAF) e SC (R$ 3.183/paciente; 5,7% CEAF) "
+        "e dependência de internações (SIH): RN (R$ 3.259/paciente; 8,1% CEAF) e SC (R$ 3.183/paciente; 5,7% CEAF) "
         "superam amplamente o CE (R$ 1.078/paciente; 25,4% CEAF) em amostra semelhante de ~14,5 mil pacientes. "
         "Entre as 27 UFs, maior cobertura de CEAF correlaciona-se com menor mortalidade CV "
-        "(Spearman rho = -0,3938; p = 0,0421), e a associação protetora individual do CEAF permanece robusta "
-        "mesmo após controle por efeitos fixos para todas as 27 UFs (OR = 0,5546; p < 0,0001), "
-        "reconhecendo-se diferenças estaduais de captação entre SIA/APAC e SIH."
+        "(Spearman rho = -0,3938; p = 0,0421), e essa associação protetora individual permanece consistente "
+        "mesmo após ajuste para diferenças entre todas as 27 UFs (OR = 0,5546; p < 0,0001), "
+        "reconhecendo-se diferenças estaduais de registro entre SIA (ambulatorial) e SIH (hospitalar)."
     )
 
     # --- Secao 4: Simulador Interativo de Impacto Orcamentario ---
-    st.subheader("4. Simulador Interativo de Impacto Orçamentário no SUS")
+    st.subheader("4. Simulador Interativo de Impacto Orçamentário no SUS (Cenários)")
     st.caption(
-        "Como usar: escolha o grupo-alvo (1), a efetividade esperada na redução de novos entrantes Top 5% (2), "
+        "Os valores abaixo representam economia potencial estimada nos cenários simulados. "
+        "Como usar: escolha o grupo-alvo (1), a redução hipotética de novos entrantes no Top 5% (2), "
         "o custo mensal estimado da equipe/busca ativa por paciente acompanhado (3) e a duração do programa (4). "
-        "Para testar o cenário de maior retorno clínico e financeiro, selecione Doença Isquêmica (I20-I25) no topo "
+        "Para testar o cenário simulado de maior retorno clínico-financeiro, selecione Doença Isquêmica (I20-I25) no topo "
         "e mantenha Alto risco: UPA frequente (>= 3) sem CEAF."
     )
     sim_col1, sim_col2, sim_col3, sim_col4 = st.columns([1.8, 1, 1, 1])
@@ -2265,13 +2547,35 @@ def main() -> None:
             options=list(ESTRATEGIAS_SIMULADOR.keys()),
             format_func=lambda k: ESTRATEGIAS_SIMULADOR[k],
             index=0,
+            help="Define qual subgrupo de pacientes sem histórico de Top 5% na base receberia acompanhamento ambulatorial ativo neste cenário simulado.",
         )
     with sim_col2:
-        reducao_pct = st.slider("Redução na entrada Top 5% (%)", min_value=5, max_value=50, value=20, step=5)
+        reducao_pct = st.slider(
+            "Redução na entrada Top 5% (%)",
+            min_value=5,
+            max_value=50,
+            value=20,
+            step=5,
+            help="Percentual hipotético de novos casos extremos (entrantes no Top 5%) que seriam evitados com a estratégia preventiva.",
+        )
     with sim_col3:
-        custo_mensal = st.slider("Custo navegação (R$/pac/mês)", min_value=15, max_value=250, value=50, step=5)
+        custo_mensal = st.slider(
+            "Custo navegação (R$/pac/mês)",
+            min_value=15,
+            max_value=250,
+            value=50,
+            step=5,
+            help="Custo mensal estimado por paciente acompanhado (busca ativa, consultas e vinculação ao tratamento no CEAF).",
+        )
     with sim_col4:
-        meses_prog = st.slider("Duração do acompanhamento (meses)", min_value=6, max_value=24, value=12, step=6)
+        meses_prog = st.slider(
+            "Duração do acompanhamento (meses)",
+            min_value=6,
+            max_value=24,
+            value=12,
+            step=6,
+            help="Duração do programa preventivo simulado (em meses), usada para calcular o custo total do acompanhamento.",
+        )
 
     base_sim = consultar_subgrupo_simulador(filtros, estrategia_sel)
     sim = calcular_simulacao_orcamentaria(
@@ -2288,6 +2592,7 @@ def main() -> None:
             fmt_int(sim["n_elegiveis_alvo"]),
             delta=f"{fmt_int(sim['n_incidentes_esperados'])} entrantes esperados sem intervenção",
             delta_color="off",
+            help="Total de pacientes elegíveis pelo critério escolhido no recorte atual e quantos novos casos Top 5% ocorreriam na ausência de intervenção.",
         )
     with sc2:
         st.metric(
@@ -2295,6 +2600,7 @@ def main() -> None:
             fmt_int(sim["casos_top5_evitados"]),
             delta=f"{fmt_int(sim['internacoes_evitaveis'])} internações hospitalares evitáveis",
             delta_color="off",
+            help="Número estimado de pacientes que deixariam de entrar no Top 5% neste cenário simulado e o volume correspondente de internações (SIH) evitáveis.",
         )
     with sc3:
         st.metric(
@@ -2302,6 +2608,7 @@ def main() -> None:
             fmt_brl_compacto(sim["economia_bruta"]),
             delta=f"Custo programa: {fmt_brl_compacto(sim['custo_programa'])} (ROI {fmt_dec(sim['roi_razao'], 2)}x)",
             delta_color="off",
+            help="Economia potencial estimada em gastos evitados antes de descontar o custo do acompanhamento, frente ao investimento total simulado e ao retorno (ROI).",
         )
     with sc4:
         st.metric(
@@ -2309,18 +2616,25 @@ def main() -> None:
             fmt_brl_compacto(sim["economia_liquida"]),
             delta=f"Ponto de equilíbrio: {fmt_brl(sim['custo_mensal_equilibrio'], 2)}/pac/mês",
             delta_color="normal" if sim["economia_liquida"] >= 0 else "inverse",
+            help=(
+                "Diferença entre a economia potencial estimada e o custo total do programa neste cenário simulado. "
+                "O ponto de equilíbrio é o valor máximo por paciente/mês para o programa se pagar."
+            ),
         )
 
     st.info(
-        f"**Como ler a Economia Líquida:** cada entrante no Top 5% evitado poupa em média "
-        f"{fmt_brl(float(base_sim['custo_incremental_incidente']), 2)} no biênio, mas o custo de acompanhamento "
-        f"é pago sobre todos os {fmt_int(sim['n_elegiveis_alvo'])} pacientes monitorados. Sempre que o custo mensal "
-        f"simulado ({fmt_brl(float(custo_mensal), 2)}/pac/mês) supera o ponto de equilíbrio "
-        f"({fmt_brl(sim['custo_mensal_equilibrio'], 2)}/pac/mês), a economia líquida fica negativa, mostrando por que "
-        f"a focalização por risco é essencial para o programa se pagar."
+        f"**Como ler a Economia Líquida Estimada (cenário simulado):** cada entrada no Top 5% evitada "
+        f"gera economia potencial estimada de {fmt_brl(float(base_sim['custo_incremental_incidente']), 2)} no biênio, "
+        f"mas o custo do acompanhamento incide sobre todos os {fmt_int(sim['n_elegiveis_alvo'])} pacientes monitorados. "
+        f"Sempre que o custo mensal simulado ({fmt_brl(float(custo_mensal), 2)}/pac/mês) supera o ponto de equilíbrio "
+        f"({fmt_brl(sim['custo_mensal_equilibrio'], 2)}/pac/mês), o saldo líquido estimado fica negativo, mostrando por que "
+        f"priorizar grupos de maior risco é essencial para viabilidade orçamentária."
     )
 
-    st.plotly_chart(construir_grafico_simulador(sim), use_container_width=True)
+    st.plotly_chart(
+        aplicar_tema_plotly(construir_grafico_simulador(sim), modo_escuro),
+        use_container_width=True,
+    )
 
     if resultados:
         df_bia, df_bps = construir_tabelas_bia_bps(resultados)
@@ -2336,11 +2650,11 @@ def main() -> None:
                         f"Linha de base nacional (21.380 entrantes incidentes): gasto médio de "
                         f"{fmt_brl(float(s6_base['gasto_medio_incidente_reais']), 2)} vs. "
                         f"{fmt_brl(float(s6_base['gasto_medio_estavel_reais']), 2)} no estável "
-                        f"(economia potencial de {fmt_brl(float(s6_base['economia_potencial_por_incidente_evitado_reais']), 2)} por incidente evitado)."
+                        f"(economia potencial estimada de {fmt_brl(float(s6_base['economia_potencial_por_incidente_evitado_reais']), 2)} por caso evitado nos cenários simulados)."
                     )
                 col_b1, col_b2 = st.columns(2)
                 with col_b1:
-                    st.markdown("**Cenários Oficiais BIA (Redução de Entrada Incidente)**")
+                    st.markdown("**Cenários Oficiais Simulados (BIA: Redução de Entrada Incidente)**")
                     if not df_bia.empty:
                         st.dataframe(df_bia, use_container_width=True, hide_index=True)
                 with col_b2:
@@ -2349,7 +2663,7 @@ def main() -> None:
                         st.dataframe(df_bps, use_container_width=True, hide_index=True)
 
     # --- Secao 5: Bloco Econometrico ---
-    _renderizar_bloco_econometrico(resultados)
+    _renderizar_bloco_econometrico(resultados, modo_escuro=modo_escuro)
 
     # --- Secao 6: Glossario e Limitacoes ---
     _renderizar_glossario_e_limites(dicionario)
