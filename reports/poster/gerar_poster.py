@@ -65,7 +65,7 @@ SECTIONS = {
         "sih_sp deduplicado por atendimento_id, corte por dt_atend e zero leakage. "
         "Modelos (cluster 27 UFs): Logit preditivo (70/30: AUC-ROC = 0,7059, Brier = 0,0453); "
         "Two-Part (Park lambda = 1,84, Gama Log); Overlap Weights (max SMD = 0,0000). "
-        "Limites: óbito intra-hospitalar sem SIM, sem APS, cidsec vazio/0000, vl_apres = 0 (1A) e ~40,4% em SP."
+        "Limites: óbito intra-hospitalar sem SIM, sem APS, cidsec vazio/0000, vl_apres = 0 (1A) e 40,2% em SP."
     ),
     "s4": (
         "4. Resultados",
@@ -85,10 +85,10 @@ SECTIONS = {
     ),
     "s6": (
         "6. Discussão e limitações",
-        "Frente a Wammes et al. (2018: 55% no Top 5%, persistência 24% a 48% com APS) e Finkelstein et al. "
-        "(2020: queda de ~38 pp), nossa coorte hospitalocêntrica concentra 64,58% com só 7,17% de persistência, "
-        "ecoando Oliveira et al. (2024, Arq Bras Cardiol). Sensibilidades S1-S4 confirmam 91,99% a 93,95%. "
-        "Limites: associação observacional (sem causalidade), sem APS/SIM, Grupo 1A (BPS), 40,2% em SP e variação amostral entre UFs."
+        "Frente a Wammes et al. (2018: 55% Top 5%, 24% a 48% com APS) e Finkelstein et al. (2020: -38 pp), "
+        "nossa coorte concentra 64,58% com 7,17% de persistência (Oliveira et al., 2024). Farmacoeconomia em "
+        "I50 e I20-I25 converge com ensaios pivô (PARADIGM-HF HR 0,79/0,80 vs. OR 0,80/0,83; CTT e CURE); "
+        "S1-S4 confirmam 91,99% a 93,95%. Limites: associação observacional, sem APS/SIM, 1A (BPS), 40,2% SP e variação por UF."
     ),
     "s7": (
         "7. Conclusão",
