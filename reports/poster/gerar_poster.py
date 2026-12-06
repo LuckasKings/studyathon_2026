@@ -70,24 +70,25 @@ SECTIONS = {
     "s4": (
         "4. Resultados",
         "Gasto CV 2024-25: R$ 921,90M (82,18% SIH; 64,58% no Top 5%). Regressão à média de 92,83% "
-        "(só 7,17% persistem), com R$ 550,40M (59,70%) em 21.380 incidentes. CEAF reduziu Top 5% "
-        "(OR = 0,5144; -2,46 pp) e cardiologista cortou 21,9% do gasto. Em I20-I25 (ATO), Clopidogrel "
-        "reduziu Top 5% (OR = 0,2259), óbito (0,3985) e gasto (-R$ 1.974,16). Em I50, Sacubitril/Valsartana "
-        "reduziu Top 5% (OR = 0,7968) e SIH (-26,1%). BIA (5% a 20%): poupa R$ 26,73M a R$ 106,93M."
+        "(7,17% persistem), com R$ 550,40M (59,70%) em 21.380 incidentes. CEAF reduziu Top 5% "
+        "(OR = 0,5144; efeitos fixos 27 UFs OR = 0,5546) e cardiologista cortou 21,9% do gasto. "
+        "Em I20-I25 (ATO), Clopidogrel reduziu Top 5% (OR = 0,2259), óbito (0,3985) e gasto (-R$ 1.974,16); "
+        "em I50, Sacubitril/Valsartana reduziu Top 5% (OR = 0,7968) e SIH (-26,1%). Entre 27 UFs, "
+        "maior CEAF correlacionou-se a menor óbito CV (rho = -0,39). BIA (5% a 20%): poupa R$ 26,73M a R$ 106,93M."
     ),
     "s5": (
         "5. Retrato da afecção",
-        "No subgrupo coronariano (I20-I25, n = 93.580) e insuficiência cardíaca (I50, n = 53.416), "
-        "incidentes da coorte chegam tarde: 79,83% vão à UTI (9,72% de óbito) com metade do acesso "
-        "prévio ao CEAF frente aos estáveis (9,30% vs. 18,84%). O dashboard interativo DuckDB (< 1s) "
-        "simula busca ativa em UPA >= 3x sem CEAF (n = 11.006 em I20-I25, equilíbrio R$ 54,03/mês)."
+        "Em I20-I25 (n = 93.580) e I50 (n = 53.416), incidentes chegam tarde: 79,83% vão à UTI (9,72% óbito) "
+        "com metade do CEAF basal (9,30% vs. 18,84%). Por UF, SP lidera o bruto (R$ 310M), mas é 19º por "
+        "paciente (R$ 1.675; 29,6% CEAF); SC (R$ 3.183/pac) e PE (R$ 3.091/pac) têm < 6% CEAF, opostos ao "
+        "CE (25,4% CEAF; R$ 1.078/pac). Painel DuckDB (< 1s) simula UPA >= 3x (equilíbrio R$ 54,03/mês)."
     ),
     "s6": (
         "6. Discussão e limitações",
-        "Sob restrição fiscal, gerir só egressos caros atinge < 5% do gasto futuro. Distinguimos risco "
-        "preditivo (AUC 0,7059) de associação ajustada por escore de propensão (ATO), sem causalidade "
-        "experimental. Sensibilidades S1-S4 descartam viés de sobrevivente/pagador (regressão 91,99% a 93,95%). "
-        "Limites da Nexus: ausência de APS e SIM, compra centralizada Grupo 1A (requer BPS) e validade externa SP."
+        "Frente a Wammes et al. (2018: 55% no Top 5%, persistência 24% a 48% com APS) e Finkelstein et al. "
+        "(2020: queda de ~38 pp), nossa coorte hospitalocêntrica concentra 64,58% com só 7,17% de persistência, "
+        "ecoando Oliveira et al. (2024, Arq Bras Cardiol). Sensibilidades S1-S4 confirmam 91,99% a 93,95%. "
+        "Limites: associação observacional (sem causalidade), sem APS/SIM, Grupo 1A (BPS), 40,2% em SP e variação amostral entre UFs."
     ),
     "s7": (
         "7. Conclusão",
@@ -112,6 +113,7 @@ REFERENCES_COL2 = [
     "9. Deb P, Norton EC. Modeling Health Care Expenditures and Use. Annu Rev Public Health. 2018;39:489-505. doi:10.1146/annurev-publhealth-040617-013517.",
     "10. Li F, Morgan KL, Zaslavsky AM. Balancing Covariates via Propensity Score Weighting. J Am Stat Assoc. 2018;113(521):390-400. doi:10.1080/01621459.2016.1260466.",
     "11. Naves MCX, Amato AA, Zimmermann IR, Peixoto HM. Dapagliflozin for Heart Failure with Reduced Ejection Fraction in Brazil. Lancet Reg Health Am. 2024;42:100968. doi:10.1016/j.lana.2024.100968.",
+    "12. Oliveira GMM, Brant LCC, Polanczyk CA, et al. Estatística Cardiovascular Brasil 2023. Arq Bras Cardiol. 2024;121(2):e20240079. doi:10.36660/abc.20240079.",
 ]
 
 

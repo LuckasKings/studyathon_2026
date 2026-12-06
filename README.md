@@ -37,6 +37,7 @@ Investigamos uma coorte longitudinal de **460.627 adultos** (18 a 100 anos) acom
 - **Estratificação de risco:** A regressão logística com validação fora da amostra (`70/30`, `n = 437.595`) atingiu `AUC-ROC = 0,7059` e Escore de Brier de `0,0453`, com sinal protetor do CEAF basal (`OR = 0,5144`, `-2,46` pontos percentuais).
 - **Econometria Two-Part e Farmacoeconomia (H2):** O modelo em duas partes validado pelo Teste de Park Modificado (`lambda = 1,8449`, família Gamma com ligação Log) e pelo Teste de Pregibon (`p = 2,09e-8`) mostrou que consulta prévia com cardiologista reduz em `21,9%` a intensidade condicional do gasto positivo (`exp(beta) = 0,7813`). No pareamento por *Overlap Weights* (`max SMD = 0,0000`), em `I20-I25` (`n = 93.580`) o Clopidogrel associou-se a `OR = 0,2259` para entrada no Top 5%, `OR = 0,3985` para óbito CV e economia de `-R$ 1.974,16`; em `I50` (`n = 53.416`), o Sacubitril/Valsartana associou-se a `OR = 0,7968` para Top 5%, `OR = 0,8256` para óbito CV e queda de `26,1%` no gasto hospitalar bruto (SIH).
 - **Impacto orçamentário no SUS:** Reduções de `5%`, `10%` e `20%` na entrada incidente projetam economias líquidas bienais de **R$ 26,73 milhões**, **R$ 53,47 milhões** e **R$ 106,93 milhões** (`R$ 25.008,09` economizados por caso incidente evitado). Em `I20-I25`, o ponto de equilíbrio financeiro para busca ativa de usuários recorrentes de UPA sem CEAF atinge **R$ 54,03/paciente/mês** em 12 meses.
+- **Proporcionalidade por UF e robustez estadual:** São Paulo lidera o gasto bruto (`R$ 310,14 milhões`, `40,21%` da amostra), mas ocupa o 19º lugar em gasto médio por paciente (`R$ 1.674,54`), apoiado pela maior cobertura basal de CEAF (`29,61%`), ao passo que estados com maior gasto proporcional têm baixa cobertura preventiva e alta dependência hospitalar (`SC`: `R$ 3.183,01/paciente`, `5,66%` CEAF vs. `CE`: `R$ 1.078,03/paciente`, `25,44%` CEAF em amostras de ~14,5 mil pacientes). Maior cobertura de CEAF correlacionou-se a menor mortalidade CV entre as 27 UFs (`Spearman rho = -0,3938`, `p = 0,0421`), e a proteção do CEAF manteve-se robusta ao incluir efeitos fixos para todas as 27 UFs (`OR = 0,5546`, `p < 0,0001`).
 
 ---
 
@@ -78,7 +79,8 @@ studyathon_2026/
     ├── analytics/                                   # Modelagem estatística, econometria, BIA e exportação PDF
     │   ├── analise_picot.py
     │   ├── exportar_entrega_a_pdf.py
-    │   └── resultados_estatisticos.json
+    │   ├── resultados_estatisticos.json
+    │   └── sensibilidade_uf_proporcionalidade.py
     └── dashboard/                                   # Entrega B: Painel interativo Streamlit + DuckDB + Plotly
         ├── app.py
         ├── gerar_cubo.py

@@ -789,3 +789,76 @@ def calcular_simulacao_orcamentaria(
         "roi_razao": roi_razao,
         "custo_mensal_equilibrio": custo_mensal_equilibrio,
     }
+
+
+def consultar_proporcionalidade_uf(
+    filtros: FiltrosCubo,
+    cubo_path: Path = CUBO_PATH,
+) -> pd.DataFrame:
+    """Agrega gasto proporcional, gasto bruto e cobertura basal de CEAF por UF e regiao."""
+    where_sql, params = _construir_where(filtros)
+
+    def _run(con: duckdb.DuckDBPyConnection, refs: dict[str, str]) -> pd.DataFrame:
+        cubo_tbl = refs["cubo"]
+        return con.execute(
+            f"""
+            SELECT
+                uf_res,
+                regiao_res,
+                SUM(n_pacientes)::BIGINT AS n_pacientes,
+                SUM(soma_gasto_out_cv)::DOUBLE AS soma_gasto_out_cv,
+                SUM(soma_gasto_sih_out)::DOUBLE AS soma_gasto_sih_out,
+                SUM(CASE WHEN base_ceaf_qualquer_cv = 1 THEN n_pacientes ELSE 0 END)::BIGINT AS n_ceaf_base,
+                SUM(CASE WHEN base_upa_frequente_3p = 1 THEN n_pacientes ELSE 0 END)::BIGINT AS n_upa_freq,
+                SUM(CASE WHEN trajetoria_cv = 'Incidente_Novo_Top5' THEN n_pacientes ELSE 0 END)::BIGINT AS n_incidentes,
+                SUM(CASE WHEN trajetoria_cv IN ('Incidente_Novo_Top5', 'Estavel_Baixo_Custo') THEN n_pacientes ELSE 0 END)::BIGINT AS n_nao_top5_base,
+                SUM(n_obitos_cv_2425)::BIGINT AS n_obitos_cv_2425
+            FROM {cubo_tbl}
+            {where_sql}
+            GROUP BY uf_res, regiao_res
+            """,
+            params,
+        ).df()
+
+    df = _executar_em_memoria(_run, cubo_path=cubo_path)
+    if df.empty:
+        return df
+
+    total_pac = max(int(df["n_pacientes"].sum()), 1)
+    n_pac_safe = df["n_pacientes"].clip(lower=1)
+
+    df["share_amostra_pct"] = 100.0 * df["n_pacientes"] / total_pac
+    df["gasto_bruto_mi"] = df["soma_gasto_out_cv"] / 1e6
+    df["gasto_medio_cv_out"] = df["soma_gasto_out_cv"] / n_pac_safe
+    df["pct_sih_out"] = 100.0 * df["soma_gasto_sih_out"] / df["soma_gasto_out_cv"].clip(lower=1e-9)
+    df["pct_ceaf_base"] = 100.0 * df["n_ceaf_base"] / n_pac_safe
+    df["pct_upa_freq"] = 100.0 * df["n_upa_freq"] / n_pac_safe
+    df["taxa_incidente_pct"] = np.where(
+        df["n_nao_top5_base"] > 0,
+        100.0 * df["n_incidentes"] / df["n_nao_top5_base"],
+        0.0,
+    )
+    df["taxa_mortalidade_cv_pct"] = 100.0 * df["n_obitos_cv_2425"] / n_pac_safe
+
+    colunas_saida = [
+        "uf_res",
+        "regiao_res",
+        "n_pacientes",
+        "share_amostra_pct",
+        "soma_gasto_out_cv",
+        "gasto_bruto_mi",
+        "gasto_medio_cv_out",
+        "pct_sih_out",
+        "pct_ceaf_base",
+        "pct_upa_freq",
+        "n_incidentes",
+        "n_nao_top5_base",
+        "taxa_incidente_pct",
+        "taxa_mortalidade_cv_pct",
+    ]
+    return (
+        df[colunas_saida]
+        .sort_values("gasto_medio_cv_out", ascending=False)
+        .reset_index(drop=True)
+    )
+

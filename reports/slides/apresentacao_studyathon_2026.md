@@ -61,6 +61,9 @@ Em adultos ativos e vivos na coorte Nexus Cardiometabólico ao final de 2023 (`n
 3. **Os Novos Entrantes Dominam o Gasto Futuro (`Incidente_Novo_Top5`, `n = 21.380`):**
    - Responderam por **92,83%** do Top 5% de 2024 a 2025 e **R$ 550,40 milhões (59,70% de todo o gasto CV)**, com `97,21%` hospitalar, **79,83% de passagem por Unidade de Terapia Intensiva (UTI)** e **9,72% de mortalidade intra-hospitalar CV**.
    - Vinham de gasto basal mediano de R$ 0,00 e tinham a **menor cobertura basal no CEAF (`9,30%` vs. `18,84%` nos estáveis)**.
+4. **Comparação Quantitativa com a Literatura:**
+   - Em sistemas com Atenção Primária à Saúde (APS) estruturada, o Top 5% concentra cerca de **55%** do gasto com persistência de **24% a 48%** (Wammes et al., 2018), e programas pós-alta exibem queda de **~38 pp** por regressão à média (Finkelstein et al., 2020).
+   - Nesta coorte hospitalocêntrica sem APS (em diálogo com a Estatística Cardiovascular Brasil 2023; Oliveira et al., *Arq Bras Cardiol*, 2024), a concentração sobe para **64,58%** com persistência de apenas **7,17%**.
 
 ---
 
@@ -75,6 +78,9 @@ Em adultos ativos e vivos na coorte Nexus Cardiometabólico ao final de 2023 (`n
 - **Farmacoeconomia Estratificada (Overlap Weights ATO, `max SMD = 0,0000`):**
   - `I20-I25` (`n = 93.580`): **Clopidogrel** reduziu entrada Top 5% (`OR = 0,2259`), óbito CV (`OR = 0,3985`) e gasto (`-R$ 1.974,16`); **Atorvastatina** reduziu entrada Top 5% (`OR = 0,8792`).
   - `I50` (`n = 53.416`): **Sacubitril/Valsartana** reduziu entrada Top 5% (`OR = 0,7968`), óbito CV (`OR = 0,8256`) e gasto hospitalar SIH bruto (`-26,1%`), com `+R$ 2.280,30` totais por faturamento ambulatorial direto (`vl_apres > 0`). **Dapagliflozina** apresentou violação estrutural de positividade (`0/49.193` sem diabetes em `2022-2023`; nula no suporte comum `IC + DM2`, `n = 4.223`).
+- **Proporcionalidade por UF e Efeitos Fixos (27 UFs):**
+  - A proteção do CEAF manteve-se robusta ao incluir efeitos fixos para todas as 27 UFs (**OR = 0,5546**, `p < 0,0001`), e maior cobertura de CEAF correlacionou-se a menor mortalidade CV estadual (**Spearman rho = -0,3938**, `p = 0,0421`).
+  - **SP** concentra o maior gasto bruto (**R$ 310,14M**, `40,21%` da amostra), mas é apenas o 19º em gasto médio por paciente (**R$ 1.674,54**) com a maior cobertura basal de CEAF (**29,61%**). Em contraste, estados proporcionais mais gastadores têm baixa cobertura preventiva e alta dependência hospitalar SIH: **SC** (`n = 14.500`, **R$ 3.183,01/pac**, `5,66%` CEAF, `88,75%` SIH) frente ao **CE** com amostra equivalente (`n = 14.527`, **R$ 1.078,03/pac**, `25,44%` CEAF), além de **PE** (**R$ 3.090,91/pac**, `3,37%` CEAF) e **RN** (**R$ 3.259,07/pac**, `8,09%` CEAF).
 - **Simulação de Impacto Orçamentário (`S6` - BIA e Robustez `S1 a S5`):** Reduções de **5%, 10% e 20%** na entrada incidente projetam economias líquidas bienais de **R$ 26,73M**, **R$ 53,47M** e **R$ 106,93M** (`R$ 25.008,09` por caso evitado). Regressão à média e proteção do CEAF confirmadas em S1 (`-R$ 21,18/mes vivo`), S2 (`93,95%`), S3 (`91,99%`), S4a (`93,33%`) e S4b (`-R$ 511,07`).
 
 ---
@@ -83,7 +89,7 @@ Em adultos ativos e vivos na coorte Nexus Cardiometabólico ao final de 2023 (`n
 
 1. **Ausência do Sistema de Informações sobre Mortalidade (SIM):** `morte` mede apenas óbito intra-hospitalar em AIH pareada; perda de seguimento 3x maior no Top 5% basal (`10,46%` vs `3,41%`). *Mitigação:* S2 (sobreviventes: `93,95%` regressão) e S3 (rastreáveis: `91,99%`) descartaram artefato por censura.
 2. **Ausência de Atenção Primária (APS / SISAB) e Farmácia Popular:** base reúne SIA de alta complexidade + SIH; estatinas básicas e anti-hipertensivos da UBS não são capturados.
-3. **Fronteiras do Pareamento Determinístico (`alpha = 40`, Oliveira et al., 2026):** retenção de `6,3%` das AIHs do SIH, atrito etário de `39,2%` em 65+ anos, exclusão de pacientes sem CEP único estável e concentração de `40,21%` da coorte em São Paulo.
+3. **Fronteiras do Pareamento Determinístico (`alpha = 40`, Oliveira et al., 2026):** retenção de `6,3%` das AIHs do SIH, atrito etário de `39,2%` em 65+ anos, exclusão de pacientes sem CEP único estável e concentração de `40,21%` da coorte em São Paulo (com variação amostral relevante entre UFs, mitigada por leitura proporcional por paciente e efeitos fixos para todas as 27 UFs).
 4. **Limites Clínicos e Contábeis dos Registros Administrativos:** `cidsec` nulo/`'0000'`, ausência de fração de ejeção/NYHA, `vl_apres = 0` em fármacos Grupo 1A (compensado pela sensibilidade externa BPS/CONITEC de R$ 73,96M a R$ 184,90M em 2024-2025), Índice de Massa Corporal (IMC) restrito a `sia_am` (`MNAR`, S5) e subnotificação de raça/cor no Norte/Nordeste.
 
 ---
@@ -106,6 +112,7 @@ Em adultos ativos e vivos na coorte Nexus Cardiometabólico ao final de 2023 (`n
 - **Serviços de Saúde e Gestores do SUS:**
   - Substituir listas reativas de egressos de alto custo (que atingem `< 5%` do gasto futuro devido à regressão de `92,83%`) por busca ativa estratificada (`AUC-ROC = 0,7059`) focada em usuários recorrentes de UPA (`>= 3` visitas) sem acesso ao CEAF.
   - Reduções realistas de `5% a 10%` na entrada incidente projetam economia líquida de **R$ 26,73M a R$ 53,47M** apenas nesta coorte bienal, financiando a expansão da navegação ambulatorial e assistência farmacêutica.
+  - **Alocação por Gasto Proporcional (e não Volume Bruto):** Políticas públicas devem mirar UFs com alto gasto médio por paciente e baixa cobertura preventiva de CEAF (ex.: `SC`, `PE` e `RN` frente a `SP` e `CE`), onde a dependência hospitalar SIH eleva custos e mortalidade (`Spearman rho = -0,3938`, `p = 0,0421`; efeitos fixos 27 UFs `OR = 0,5546`).
 
 ---
 

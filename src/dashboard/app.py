@@ -30,6 +30,7 @@ from src.dashboard.queries import (  # noqa: E402
     consultar_comparacao_dimensao,
     consultar_curva_anual_persistencia,
     consultar_pareto_distribuicao,
+    consultar_proporcionalidade_uf,
     consultar_resumo_kpis,
     consultar_subgrupo_simulador,
     consultar_trajetorias,
@@ -84,6 +85,32 @@ EIXOS_EQUIDADE_REGIONAL = {
     "base_ceaf_qualquer_cv": "Acesso a Terapia Cardioprotetora no CEAF (2022-2023)",
     "base_upa_frequente_3p": "Uso Reativo de UPA >= 3 atendimentos (2022-2023)",
     "faixa_etaria": "Faixa Etária",
+}
+
+CORES_REGIAO = {
+    "Sudeste": "#1F4E79",
+    "Sul": "#2F855A",
+    "Nordeste": "#C85A17",
+    "Centro-Oeste": "#9E2A2B",
+    "Norte": "#2A9D8F",
+}
+
+UFS_DESTAQUE_PROP = {
+    "SP",
+    "CE",
+    "GO",
+    "SC",
+    "PE",
+    "RN",
+    "MS",
+    "MG",
+    "RJ",
+    "PR",
+    "RS",
+    "BA",
+    "DF",
+    "AM",
+    "AP",
 }
 
 
@@ -487,6 +514,134 @@ def construir_grafico_equidade_ceaf(df_dim: pd.DataFrame, dimensao: str) -> go.F
         fig,
         f"Risco Incidente no Top 5% e Mortalidade por {EIXOS_EQUIDADE_REGIONAL.get(dimensao, dimensao)}",
     )
+
+
+def construir_grafico_proporcionalidade_uf(df_uf: pd.DataFrame) -> go.Figure:
+    """Cria grafico de bolhas comparando gasto medio por paciente vs. cobertura basal de CEAF por UF."""
+    if df_uf.empty:
+        return _estilo_base_plotly(
+            go.Figure(),
+            "Proporcionalidade por UF: Gasto Médio por Paciente vs. Cobertura Basal de CEAF",
+            height=460,
+        )
+
+    df_plot = df_uf.copy()
+    raizes = df_plot["n_pacientes"].clip(lower=1).astype(float) ** 0.5
+    r_min = float(raizes.min())
+    r_max = float(raizes.max())
+    if r_max > r_min:
+        df_plot["tamanho_px"] = 10.0 + 28.0 * (raizes - r_min) / (r_max - r_min)
+    else:
+        df_plot["tamanho_px"] = 22.0
+
+    rotular_todas = len(df_plot) <= 10
+    df_plot["rotulo_uf"] = df_plot["uf_res"].where(
+        rotular_todas | df_plot["uf_res"].isin(UFS_DESTAQUE_PROP),
+        "",
+    )
+
+    total_pac = max(float(df_plot["n_pacientes"].sum()), 1.0)
+    media_gasto = float(df_plot["soma_gasto_out_cv"].sum() / total_pac)
+    media_ceaf = float((df_plot["pct_ceaf_base"] * df_plot["n_pacientes"]).sum() / total_pac)
+
+    fig = go.Figure()
+    regioes_ordenadas = [
+        r for r in ("Sudeste", "Sul", "Nordeste", "Centro-Oeste", "Norte")
+        if r in set(df_plot["regiao_res"].astype(str))
+    ]
+    for reg_extra in sorted(set(df_plot["regiao_res"].astype(str))):
+        if reg_extra not in regioes_ordenadas:
+            regioes_ordenadas.append(reg_extra)
+
+    for regiao in regioes_ordenadas:
+        sub = df_plot[df_plot["regiao_res"].astype(str) == regiao]
+        custom = [
+            [
+                str(row["uf_res"]),
+                str(row["regiao_res"]),
+                fmt_int(row["n_pacientes"]),
+                fmt_pct(row["share_amostra_pct"], 1),
+                fmt_brl(row["gasto_medio_cv_out"], 0),
+                f"R$ {fmt_dec(row['gasto_bruto_mi'], 1)} mi",
+                fmt_pct(row["pct_sih_out"], 1),
+                fmt_pct(row["pct_ceaf_base"], 1),
+                fmt_pct(row["taxa_incidente_pct"], 1),
+                fmt_pct(row["taxa_mortalidade_cv_pct"], 2),
+            ]
+            for _, row in sub.iterrows()
+        ]
+        fig.add_trace(
+            go.Scatter(
+                x=sub["pct_ceaf_base"],
+                y=sub["gasto_medio_cv_out"],
+                mode="markers+text",
+                name=regiao,
+                text=sub["rotulo_uf"],
+                textposition="top center",
+                textfont=dict(size=10, color="#1E293B"),
+                marker=dict(
+                    size=sub["tamanho_px"],
+                    sizemode="diameter",
+                    sizeref=1.0,
+                    sizemin=10,
+                    color=CORES_REGIAO.get(regiao, "#64748B"),
+                    opacity=0.84,
+                    line=dict(width=1.2, color="#FFFFFF"),
+                ),
+                customdata=custom,
+                hovertemplate=(
+                    "<b>%{customdata[0]}</b> (%{customdata[1]})<br>"
+                    "Pacientes: %{customdata[2]} (%{customdata[3]} da amostra)<br>"
+                    "Gasto Médio por Paciente: %{customdata[4]}<br>"
+                    "Gasto Bruto (2024-2025): %{customdata[5]}<br>"
+                    "Parcela Hospitalar (SIH): %{customdata[6]}<br>"
+                    "Cobertura Basal CEAF: %{customdata[7]}<br>"
+                    "Incidência Top 5%: %{customdata[8]}<br>"
+                    "Mortalidade CV: %{customdata[9]}<extra></extra>"
+                ),
+            )
+        )
+
+    fig.add_hline(
+        y=media_gasto,
+        line_width=1.5,
+        line_dash="dash",
+        line_color="#64748B",
+        annotation_text=f"Média nacional ponderada: {fmt_brl(media_gasto, 0)}/pac",
+        annotation_position="top right",
+        annotation_font=dict(size=11, color="#475569"),
+        annotation_bgcolor="rgba(255,255,255,0.85)",
+    )
+    fig.add_vline(
+        x=media_ceaf,
+        line_width=1.5,
+        line_dash="dash",
+        line_color="#64748B",
+        annotation_text=f"Média nacional CEAF: {fmt_pct(media_ceaf, 1)}",
+        annotation_position="top left",
+        annotation_font=dict(size=11, color="#475569"),
+        annotation_bgcolor="rgba(255,255,255,0.85)",
+    )
+
+    max_x = max(float(df_plot["pct_ceaf_base"].max()), media_ceaf, 5.0)
+    max_y = max(float(df_plot["gasto_medio_cv_out"].max()), media_gasto, 500.0)
+
+    fig = _estilo_base_plotly(
+        fig,
+        "Proporcionalidade por UF: Gasto Médio por Paciente vs. Cobertura Basal de CEAF (tamanho = raiz de N)",
+        height=460,
+    )
+    fig.update_xaxes(
+        title_text="Cobertura Basal de CEAF Cardioprotetor (%)",
+        range=[-1.5, max_x * 1.15],
+        showgrid=True,
+        gridcolor="rgba(128,128,128,0.12)",
+    )
+    fig.update_yaxes(
+        title_text="Gasto Cardiovascular Médio por Paciente (R$)",
+        range=[0, max_y * 1.16],
+    )
+    return fig
 
 
 def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
@@ -1854,6 +2009,22 @@ def main() -> None:
         )
         df_dim = consultar_comparacao_dimensao(filtros, dimensao=eixo_sel)
         st.plotly_chart(construir_grafico_equidade_ceaf(df_dim, eixo_sel), use_container_width=True)
+
+    df_uf_prop = consultar_proporcionalidade_uf(filtros)
+    st.markdown("#### Proporcionalidade por UF: Gasto Médio por Paciente vs. Cobertura Preventiva (CEAF)")
+    st.plotly_chart(construir_grafico_proporcionalidade_uf(df_uf_prop), use_container_width=True)
+    st.info(
+        "**Gasto bruto versus proporcionalidade:** São Paulo lidera o gasto bruto cardiovascular "
+        "(R$ 310,1 milhões, 40,2% da amostra), mas fica em 19º lugar no gasto médio por paciente "
+        "(R$ 1.675/paciente), aliado à maior cobertura basal de CEAF cardioprotetor (29,6%). "
+        "Em contrapartida, estados com baixa cobertura preventiva concentram maior gasto proporcional "
+        "e dependência hospitalar: RN (R$ 3.259/paciente; 8,1% CEAF) e SC (R$ 3.183/paciente; 5,7% CEAF) "
+        "superam amplamente o CE (R$ 1.078/paciente; 25,4% CEAF) em amostra semelhante de ~14,5 mil pacientes. "
+        "Entre as 27 UFs, maior cobertura de CEAF correlaciona-se com menor mortalidade CV "
+        "(Spearman rho = -0,3938; p = 0,0421), e a associação protetora individual do CEAF permanece robusta "
+        "mesmo após controle por efeitos fixos para todas as 27 UFs (OR = 0,5546; p < 0,0001), "
+        "reconhecendo-se diferenças estaduais de captação entre SIA/APAC e SIH."
+    )
 
     # --- Secao 4: Simulador Interativo de Impacto Orcamentario ---
     st.subheader("4. Simulador Interativo de Impacto Orçamentário no SUS")
