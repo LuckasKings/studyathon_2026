@@ -686,42 +686,63 @@ def construir_grafico_simulador(sim: dict[str, float]) -> go.Figure:
 
 
 def construir_tabela_comparacao_literatura() -> pd.DataFrame:
-    """Retorna tabela estruturada comparando benchmarks da literatura com achados da coorte Nexus."""
+    """Retorna tabela estruturada com 8 eixos comparando benchmarks da literatura com achados da coorte Nexus."""
     linhas = [
         {
-            "Referência": "Wammes et al. (BMJ Open, 2018; doi:10.1136/bmjopen-2018-023113)",
-            "Foco da Evidência": "Concentração e persistência do Top 5%",
-            "Benchmark na Literatura": "Top 5% concentra ~55% do gasto; persistência de 24% a 48% em redes com APS",
-            "Achado na Coorte SUS (Nexus)": "Top 5% concentra 64,58% do gasto; persistência bienal de 7,17% em alta complexidade (SIA+SIH sem APS)",
-            "Leitura para Política Pública": "Recorte hospitalar amplifica picos agudos transitórios e exige prevenção fora do hospital.",
+            "Eixo do Achado": "Concentração no Top 5%",
+            "Referência Verificada": "Wammes et al. (BMJ Open, 2018; doi:10.1136/bmjopen-2018-023113)",
+            "Benchmark na Literatura": "Top 5% concentra ~55% do gasto total em saúde",
+            "Achado na Coorte SUS (Nexus)": "Top 5% concentra 64,58% do gasto CV (82,18% hospitalar no SIH)",
+            "Leitura para Políticas Públicas": "Alta complexidade cardiovascular no SUS concentra ainda mais dispêndios no topo.",
         },
         {
-            "Referência": "Finkelstein et al. (N Engl J Med, 2020; doi:10.1056/NEJMsa1906848)",
-            "Foco da Evidência": "Regressão à média em hotspotting",
-            "Benchmark na Literatura": "Queda de ~38 pp nas reinternações em ambos os braços do ensaio em Camden",
-            "Achado na Coorte SUS (Nexus)": "92,83% de regressão à média bienal no Top 5%; 59,70% do gasto futuro vem de novos entrantes",
-            "Leitura para Política Pública": "Gerir apenas listas históricas de alto custo desperdiça recursos; é preciso predição incidente.",
+            "Eixo do Achado": "Persistência e Regressão à Média",
+            "Referência Verificada": "Wammes et al. (2018) e Finkelstein et al. (N Engl J Med, 2020; doi:10.1056/NEJMsa1906848)",
+            "Benchmark na Literatura": "Persistência de 24% a 48% com APS; queda de ~38 pp em Camden por regressão à média",
+            "Achado na Coorte SUS (Nexus)": "Persistência bienal de 7,17% (92,83% regridem); 59,70% do gasto vem de 21.380 novos entrantes",
+            "Leitura para Políticas Públicas": "Programas baseados apenas em listas históricas de egressos atingem < 5% do gasto futuro.",
         },
         {
-            "Referência": "Oliveira GMM et al. (Arq Bras Cardiol, 2024; doi:10.36660/abc.20240079)",
-            "Foco da Evidência": "Carga cardiovascular no SIH/SUS",
-            "Benchmark na Literatura": "IC, IAM e AVC lideram internações e custos cardiovasculares no Brasil",
-            "Achado na Coorte SUS (Nexus)": "82,18% do gasto é hospitalar; I20-I25, I70-I79 e I50 lideram risco, agravado em UFs de baixo CEAF",
-            "Leitura para Política Pública": "UFs com maior gasto proporcional têm menor cobertura preventiva no CEAF.",
+            "Eixo do Achado": "Predição de Entrada Incidente",
+            "Referência Verificada": "Tamang et al. (BMJ Open, 2017; doi:10.1136/bmjopen-2016-011580) e Chechulin et al. (Healthc Policy, 2014)",
+            "Benchmark na Literatura": "Predição de cost blooms com dados administrativos completos e APS (C-statistic ~0,865)",
+            "Achado na Coorte SUS (Nexus)": "AUC-ROC = 0,7059 (70/30) e 0,7139 com efeitos fixos 27 UFs usando apenas SIA+SIH sem APS",
+            "Leitura para Políticas Públicas": "Mesmo sem prontuário ou APS, dados administrativos já estratificam risco antes da UTI.",
         },
         {
-            "Referência": "Naves et al. (Lancet Reg Health Am, 2024; doi:10.1016/j.lana.2024.100968)",
-            "Foco da Evidência": "Custo real da Dapagliflozina no SUS",
-            "Benchmark na Literatura": "Parâmetro econômico nacional de US$ 299,90/ano (~R$ 125/mês)",
-            "Achado na Coorte SUS (Nexus)": "Permite corrigir vl_apres = 0 do Grupo 1A no SIA (R$ 154,08M não faturados em 2024-2025)",
-            "Leitura para Política Pública": "Evita ilusão de custo zero ao avaliar incorporação farmacêutica centralizada.",
+            "Eixo do Achado": "Sacubitril/Valsartana em IC (I50)",
+            "Referência Verificada": "PARADIGM-HF, McMurray et al. (N Engl J Med, 2014; doi:10.1056/NEJMoa1409077)",
+            "Benchmark na Literatura": "Hospitalização por IC HR = 0,79 e óbito CV HR = 0,80 vs. enalapril",
+            "Achado na Coorte SUS (Nexus)": "ATO em I50: OR = 0,7968 (Top 5%), OR = 0,8256 (óbito CV) e -26,1% no gasto SIH bruto",
+            "Leitura para Políticas Públicas": "Reproduz no SUS a proteção do ensaio clínico; gasto total sobe apenas pelo faturamento CEAF.",
         },
         {
-            "Referência": "Castro et al. (Lancet, 2019), Massuda et al. (BMJ Glob Health, 2018) e Funcia (Ciênc Saúde Colet, 2019)",
-            "Foco da Evidência": "Restrição fiscal do SUS",
-            "Benchmark na Literatura": "Pressão orçamentária sob EC nº 95/2016 e LC nº 200/2023",
-            "Achado na Coorte SUS (Nexus)": "Redução de 10% nos entrantes incidentes projeta economia líquida de R$ 53,47M (equilíbrio R$ 54,03/mês em I20-I25)",
-            "Leitura para Política Pública": "Prevenção ambulatorial oportuna libera orçamento hospitalar sob teto fiscal.",
+            "Eixo do Achado": "Clopidogrel em Doença Isquêmica (I20-I25)",
+            "Referência Verificada": "CURE Trial, Yusuf et al. (N Engl J Med, 2001; doi:10.1056/NEJMoa010746)",
+            "Benchmark na Literatura": "Redução relativa de 20% em eventos CV maiores (RR = 0,80)",
+            "Achado na Coorte SUS (Nexus)": "ATO em I20-I25: OR = 0,2259 (Top 5%), OR = 0,3985 (óbito CV) e -R$ 1.974,16",
+            "Leitura para Políticas Públicas": "Sinal mais intenso no mundo real une eficácia do fármaco à vinculação ambulatorial contínua.",
+        },
+        {
+            "Eixo do Achado": "Atorvastatina em Doença Isquêmica (I20-I25)",
+            "Referência Verificada": "CTT Collaboration (Lancet, 2010; doi:10.1016/S0140-6736(10)61350-5)",
+            "Benchmark na Literatura": "Redução de 15% a 22% (RR ~0,78 a 0,85) por mmol/L de LDL-C em eventos maiores",
+            "Achado na Coorte SUS (Nexus)": "ATO em I20-I25: OR = 0,8792 (Top 5%) e OR = 0,8517 (óbito CV; p = 0,064)",
+            "Leitura para Políticas Públicas": "Magnitude no SUS converge estreitamente com a meta-análise de 170 mil participantes.",
+        },
+        {
+            "Eixo do Achado": "Dapagliflozina em IC e Custo Grupo 1A",
+            "Referência Verificada": "DAPA-HF (NEJM, 2019; doi:10.1056/NEJMoa1911303) e Naves et al. (Lancet Reg Health Am, 2024; doi:10.1016/j.lana.2024.100968)",
+            "Benchmark na Literatura": "HR = 0,70 em piora de IC (com e sem DM2); custo SUS ~R$ 125/mês (US$ 299,90/ano)",
+            "Achado na Coorte SUS (Nexus)": "0/49.193 sem DM2 em 2022-23 (PCDT); OR = 1,33 n.s. em IC+DM2; R$ 154,08M em S6 BPS",
+            "Leitura para Políticas Públicas": "Revela lacuna de implementação do PCDT em 2022-23 e exige ajuste BPS fora do SIA.",
+        },
+        {
+            "Eixo do Achado": "Seguimento Clínico, UFs e Restrição Fiscal",
+            "Referência Verificada": "Hernandez et al. (JAMA, 2010; doi:10.1001/jama.2010.533), Oliveira GMM et al. (Arq Bras Cardiol, 2024) e Castro/Funcia (2019)",
+            "Benchmark na Literatura": "Seguimento precoce reduz reinternações; IC/IAM/AVC pressionam SIH sob EC nº 95 e LC nº 200",
+            "Achado na Coorte SUS (Nexus)": "Cardiologista reduz -21,9% o gasto positivo; SP vs. SC/PE/RN; 10% menos entrantes poupa R$ 53,47M",
+            "Leitura para Políticas Públicas": "Alocar prevenção pelo gasto proporcional e cobertura CEAF potencializa alívio fiscal no SUS.",
         },
     ]
     return pd.DataFrame(linhas)
@@ -779,6 +800,92 @@ def construir_grafico_benchmark_literatura() -> go.Figure:
     fig.update_xaxes(
         range=[0, 82],
         title_text="Percentual (%)",
+        showgrid=True,
+        gridcolor="rgba(128,128,128,0.18)",
+    )
+    fig.update_yaxes(showgrid=False, automargin=True)
+    return fig
+
+
+def construir_grafico_benchmark_farmaco() -> go.Figure:
+    """Compara estimativas ATO (OR) da coorte SUS Nexus com ensaios clínicos pivô e meta-análises."""
+    categorias = [
+        "Dapagliflozina (I50): Piora / Top 5%",
+        "Clopidogrel (I20-I25): Eventos / Top 5%",
+        "Atorvastatina (I20-I25): Eventos / Top 5%",
+        "Sacubitril/Vals. (I50): Óbito CV",
+        "Sacubitril/Vals. (I50): Hosp. / Top 5%",
+    ]
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                name="Ensaios Clínicos / Meta-análises (HR ou RR)",
+                x=[0.70, 0.80, 0.82, 0.80, 0.79],
+                y=categorias,
+                orientation="h",
+                marker_color="#64748B",
+                text=[
+                    "0,70 (com/sem DM2)",
+                    "0,80",
+                    "0,82 (faixa 0,78 a 0,85)",
+                    "0,80",
+                    "0,79",
+                ],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=[
+                    "DAPA-HF (McMurray et al., NEJM 2019): piora de IC ou morte CV",
+                    "CURE Trial (Yusuf et al., NEJM 2001): eventos CV maiores",
+                    "CTT Collaboration (Lancet 2010): redução por mmol/L de LDL-C",
+                    "PARADIGM-HF (McMurray et al., NEJM 2014): morte cardiovascular",
+                    "PARADIGM-HF (McMurray et al., NEJM 2014): hospitalização por IC",
+                ],
+                hovertemplate="<b>%{fullData.name}</b><br>%{y}: %{x:.2f}<br>%{customdata}<extra></extra>",
+            ),
+            go.Bar(
+                name="Coorte SUS Nexus (OR Overlap Weights ATO)",
+                x=[1.327, 0.226, 0.879, 0.826, 0.797],
+                y=categorias,
+                orientation="h",
+                marker_color="#1F4E79",
+                text=[
+                    "1,33 (n.s., fase inicial)",
+                    "0,23 (fármaco + cuidado)",
+                    "0,88",
+                    "0,83",
+                    "0,80",
+                ],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=[
+                    "Subgrupo I50 + DM2 em 2022-23 (sinal não significativo, n limitado)",
+                    "Subgrupo I20-I25 (OR = 0,2259 para Top 5%; efeito combinado ao seguimento)",
+                    "Subgrupo I20-I25 (OR = 0,8792 para Top 5%; OR óbito CV = 0,8517)",
+                    "Subgrupo I50 (OR = 0,8256 para óbito cardiovascular intra-hospitalar)",
+                    "Subgrupo I50 (OR = 0,7968 para entrada/permanência no Top 5%)",
+                ],
+                hovertemplate="<b>%{fullData.name}</b><br>%{y}: %{x:.3f}<br>%{customdata}<extra></extra>",
+            ),
+        ]
+    )
+    _estilo_base_plotly(
+        fig,
+        "Farmacoeconomia no SUS vs. Ensaios Clínicos Pivô",
+        height=360,
+    )
+    fig.update_layout(
+        barmode="group",
+        margin=dict(t=65, b=40, l=20, r=30),
+    )
+    fig.add_vline(
+        x=1.0,
+        line_dash="dash",
+        line_color="#C0392B",
+        annotation_text="Nulidade (1,0)",
+    )
+    fig.update_xaxes(
+        range=[0, 1.75],
+        title_text="Razão de Risco / Chance (HR, RR ou OR)",
         showgrid=True,
         gridcolor="rgba(128,128,128,0.18)",
     )
@@ -1723,7 +1830,7 @@ def _carregar_metadados() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any
 
 
 def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
-    """Exibe 3 cartoes executivos e 5 abas tecnicas sem despejar JSON bruto."""
+    """Exibe 3 cartoes executivos, comparacao com a literatura e 4 abas tecnicas sem despejar JSON bruto."""
     st.subheader("5. Evidência Econométrica Ajustada (Entrega A)")
     if not resultados:
         st.info(
@@ -1745,17 +1852,28 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
     cartoes_econ = construir_cartoes_econometricos(resultados)
     _renderizar_cartoes_destaque(cartoes_econ)
 
+    st.markdown("### Comparação dos Principais Achados com a Literatura Científica")
+    st.caption(
+        "Síntese estruturada entre benchmarks internacionais e nacionais (concentração no Top 5%, regressão à média, "
+        "predição de entrada incidente, ensaios clínicos pivô, seguimento clínico e restrição fiscal) e os resultados da coorte SUS Nexus."
+    )
+    col_lit_1, col_lit_2 = st.columns(2)
+    with col_lit_1:
+        st.plotly_chart(construir_grafico_benchmark_literatura(), use_container_width=True)
+    with col_lit_2:
+        st.plotly_chart(construir_grafico_benchmark_farmaco(), use_container_width=True)
+    st.dataframe(construir_tabela_comparacao_literatura(), use_container_width=True, hide_index=True)
+
     df_m1_m2 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith(("Modelo 1", "Modelo 2"))]
     df_m3 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith("Subgrupo ")]
     df_sens = df_mod[df_mod["Modelo / Subgrupo"].str.startswith("Sensibilidade ")]
 
-    tab_spec, tab_m12, tab_m3, tab_sens, tab_lit = st.tabs(
+    tab_spec, tab_m12, tab_m3, tab_sens = st.tabs(
         [
             f"5.1 Especificação e Validação ({len(df_spec)})",
             f"5.2 Logit e Two-Part ({len(df_m1_m2)})",
             f"5.3 Subgrupos I20-I25 e I50 ({len(df_m3)})",
             f"5.4 Sensibilidades S1-S6 ({len(df_sens)})",
-            "5.5 Literatura e Benchmarks (5)",
         ]
     )
     with tab_spec:
@@ -1778,12 +1896,6 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None) -> None:
             "Sensibilidades obrigatórias S1-S6: custo por mês vivo, sobreviventes, rastreáveis 24-25, 14 grupos + diálise, IMC (MNAR), BIA e BPS."
         )
         st.dataframe(df_sens, use_container_width=True, hide_index=True, height=380)
-    with tab_lit:
-        st.caption(
-            "Comparação estruturada entre benchmarks internacionais e nacionais da literatura científica e os achados da coorte cardiovascular Nexus (SIA+SIH, 2022-2025)."
-        )
-        st.plotly_chart(construir_grafico_benchmark_literatura(), use_container_width=True)
-        st.dataframe(construir_tabela_comparacao_literatura(), use_container_width=True, hide_index=True)
 
 
 def _renderizar_glossario_e_limites(dicionario: dict[str, Any]) -> None:
@@ -2104,7 +2216,7 @@ def main() -> None:
         st.dataframe(df_traj_tab, use_container_width=True, hide_index=True)
 
     st.info(
-        "Ancoragem na literatura: na coorte Nexus (alta complexidade SIA+SIH sem APS), o Top 5% concentra 64,6% do gasto e exibe 92,8% de regressão à média bienal (persistência de 7,2%), padrão mais agudo que o benchmark com APS de Wammes et al. (BMJ Open, 2018: ~55% de concentração e 24% a 48% de persistência) e alinhado ao hotspotting de Finkelstein et al. (N Engl J Med, 2020). Veja a síntese completa na aba 5.5 Literatura e Benchmarks."
+        "Ancoragem na literatura: na coorte Nexus (alta complexidade SIA+SIH sem APS), o Top 5% concentra 64,6% do gasto e exibe 92,8% de regressão à média bienal (persistência de 7,2%), padrão mais agudo que o benchmark com APS de Wammes et al. (BMJ Open, 2018: ~55% de concentração e 24% a 48% de persistência) e alinhado ao hotspotting de Finkelstein et al. (N Engl J Med, 2020). Veja a síntese completa de todos os achados em Comparação com a Literatura Científica (Seção 5)."
     )
 
     # --- Secao 3: Serie Anual e Comparacao Regional / Equidade / CEAF ---
