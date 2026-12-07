@@ -1427,17 +1427,7 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
                 x=[1.327, 0.226, 0.879, 0.826, 0.797],
                 y=categorias,
                 orientation="h",
-                marker_color=[
-                    "rgba(148, 163, 184, 0.45)",
-                    "#3B82F6",
-                    "#3B82F6",
-                    "#3B82F6",
-                    "#3B82F6",
-                ],
-                marker_line=dict(
-                    color=["#CBD5E1", "#3B82F6", "#3B82F6", "#3B82F6", "#3B82F6"],
-                    width=1.5,
-                ),
+                marker_color="#3B82F6",
                 text=[
                     "1,33 (inconclusivo; IC 0,80 a 2,19)",
                     "0,23 (IC 0,20 a 0,26)",
@@ -1461,21 +1451,29 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
     _estilo_base_plotly(
         fig,
         "Farmacoeconomia no SUS vs. Ensaios Clínicos Pivô",
-        height=390,
+        height=405,
     )
     fig.update_layout(
         barmode="group",
-        margin=dict(t=64, b=88, l=180, r=60),
+        margin=dict(t=82, b=88, l=180, r=60),
         legend=dict(orientation="h", yanchor="top", y=-0.25, xanchor="center", x=0.5),
     )
     fig.add_vline(
         x=1.0,
         line_dash="dash",
         line_color="#C0392B",
-        annotation_text="Nulidade (1,0)",
-        annotation_position="top right",
-        annotation_font=dict(size=11, color="#F8FAFC"),
-        annotation_bgcolor="rgba(15, 23, 42, 0.88)",
+    )
+    fig.add_annotation(
+        x=1.0,
+        y=1.03,
+        xref="x",
+        yref="paper",
+        text="Nulidade (1,0)",
+        showarrow=False,
+        xanchor="center",
+        yanchor="bottom",
+        font=dict(size=11, color="#F8FAFC"),
+        bgcolor="rgba(15, 23, 42, 0.88)",
     )
     fig.update_xaxes(
         range=[0, 2.35],
