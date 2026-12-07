@@ -428,13 +428,32 @@ def _aplicar_css_tema_claro() -> None:
         [data-testid="stMetric"] {
             padding: 0.75rem 0.9rem;
         }
+        [data-testid="stMetricLabel"],
         [data-testid="stMetricLabel"] p,
-        [data-testid="stMetricValue"] {
+        [data-testid="stMetricLabel"] label,
+        [data-testid="stMetricValue"],
+        [data-testid="stMetricValue"] div {
             color: #0F172A !important;
         }
         [data-testid="stMetricDelta"],
+        [data-testid="stMetricDelta"] > div {
+            background-color: #EEF2FF !important;
+            color: #1E3A8A !important;
+            border: 1px solid #C7D2FE !important;
+            border-radius: 8px !important;
+            padding: 3px 8px !important;
+        }
+        [data-testid="stMetricDelta"] > div {
+            border: none !important;
+            padding: 0 !important;
+        }
+        [data-testid="stMetricDelta"] span,
         [data-testid="stMetricDelta"] div {
-            color: #334155 !important;
+            color: #1E3A8A !important;
+        }
+        [data-testid="stMetricDelta"] svg {
+            fill: #1E3A8A !important;
+            color: #1E3A8A !important;
         }
         [data-testid="stAlert"] {
             background-color: #EFF6FF;
@@ -461,11 +480,19 @@ def _aplicar_css_tema_claro() -> None:
             color: #1D4ED8 !important;
             border-bottom-color: #2563EB !important;
         }
+        [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div,
         [data-baseweb="select"] > div,
-        [data-baseweb="input"] > div {
+        [data-baseweb="select"] > div > div,
+        [data-baseweb="input"] > div,
+        [data-baseweb="input"] > div > div {
             background-color: #FFFFFF !important;
-            border-color: #CBD5E1 !important;
+            border-color: #94A3B8 !important;
             color: #0F172A !important;
+        }
+        [data-baseweb="select"] svg {
+            color: #334155 !important;
+            fill: #334155 !important;
         }
         [data-baseweb="select"] span,
         [data-baseweb="select"] input,
@@ -478,13 +505,77 @@ def _aplicar_css_tema_claro() -> None:
             color: #64748B !important;
             opacity: 1 !important;
         }
+        [data-baseweb="popover"],
+        [data-baseweb="popover"] > div,
+        [data-baseweb="menu"],
+        ul[role="listbox"],
+        li[role="option"] {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border-color: #CBD5E1 !important;
+        }
+        li[role="option"]:hover,
+        li[role="option"][aria-selected="true"] {
+            background-color: #EFF6FF !important;
+            color: #1D4ED8 !important;
+        }
         [data-baseweb="tag"] {
             background-color: #2563EB !important;
         }
-        [data-baseweb="tag"] span {
+        [data-baseweb="tag"] span,
+        [data-baseweb="tag"] svg {
+            color: #FFFFFF !important;
+            fill: #FFFFFF !important;
+        }
+        [data-baseweb="radio"] > div:first-child {
+            background-color: #FFFFFF !important;
+            border-color: #64748B !important;
+        }
+        [data-baseweb="radio"] input:checked + div,
+        [data-baseweb="radio"] [aria-checked="true"],
+        [data-baseweb="radio"]:has(input:checked) > div:first-child {
+            border-color: #2563EB !important;
+        }
+        [data-baseweb="radio"]:has(input:checked) > div:first-child {
+            background-color: #2563EB !important;
+        }
+        [data-baseweb="radio"]:has(input:checked) > div:first-child > div {
+            background-color: #FFFFFF !important;
+        }
+        [data-testid="stCheckbox"] [data-baseweb="checkbox"] > span:first-child {
+            background-color: #FFFFFF !important;
+            border-color: #64748B !important;
+        }
+        [data-testid="stCheckbox"] [data-baseweb="checkbox"]:has(input:checked) > span:first-child {
+            background-color: #2563EB !important;
+            border-color: #2563EB !important;
+        }
+        [data-baseweb="checkbox"]:has(> div:first-child > div) > div:first-child {
+            background-color: #CBD5E1 !important;
+        }
+        [data-baseweb="checkbox"]:has(> div:first-child > div):has(input:checked) > div:first-child {
+            background-color: #2563EB !important;
+        }
+        [data-baseweb="checkbox"]:has(> div:first-child > div) > div:first-child > div {
+            background-color: #FFFFFF !important;
+        }
+        button[kind="primary"],
+        button[data-testid="stBaseButton-primary"],
+        button[data-testid="baseButton-primary"] {
+            background-color: #2563EB !important;
+            color: #FFFFFF !important;
+            border: 1px solid #1D4ED8 !important;
+        }
+        button[kind="primary"] p,
+        button[kind="primary"] span,
+        button[data-testid="stBaseButton-primary"] p,
+        button[data-testid="stBaseButton-primary"] span,
+        button[data-testid="baseButton-primary"] p,
+        button[data-testid="baseButton-primary"] span {
             color: #FFFFFF !important;
         }
         button[kind="secondary"],
+        button[data-testid="stBaseButton-secondary"],
         [data-testid="baseButton-secondary"],
         [data-testid="stPopover"] button {
             background-color: #FFFFFF !important;
@@ -511,14 +602,42 @@ def _aplicar_css_tema_claro() -> None:
         [data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] p {
             color: #475569 !important;
         }
+        [data-testid="stSlider"] p,
+        [data-testid="stSlider"] span,
+        [data-testid="stThumbValue"],
+        [data-testid="stTickBarMin"],
+        [data-testid="stTickBarMax"] {
+            color: #0F172A !important;
+        }
         [data-testid="stDataFrame"] {
             filter: invert(0.92) hue-rotate(180deg);
             border: 1px solid #CBD5E1;
             border-radius: 0.5rem;
         }
+        [data-testid="stTooltipIcon"],
         [data-testid="stTooltipIcon"] svg {
             color: #475569 !important;
             fill: #475569 !important;
+        }
+        [data-testid="stTooltipContent"],
+        [data-testid="stTooltipContent"] > div,
+        [data-testid="stTooltipContent"] p,
+        [data-testid="stTooltipContent"] span,
+        [data-baseweb="tooltip"],
+        [data-baseweb="tooltip"] > div,
+        [data-baseweb="tooltip"] p,
+        [data-baseweb="tooltip"] span,
+        [role="tooltip"],
+        [role="tooltip"] * {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border-color: #CBD5E1 !important;
+        }
+        [data-testid="stTooltipContent"],
+        [data-baseweb="tooltip"] > div {
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 8px !important;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
         }
         </style>
         """,
@@ -543,19 +662,23 @@ def navegar_para_pagina(chave: str) -> None:
 def _construir_css_navegacao(modo_escuro: bool) -> str:
     """Gera CSS para a barra de navegacao superior e inferior adaptado ao tema."""
     if modo_escuro:
-        sec_bg = "#162238"
-        sec_border = "#2A3C5E"
+        sec_bg = "linear-gradient(180deg, #1E2E4A 0%, #152238 100%)"
+        sec_border = "#38507A"
         sec_text = "#E2E8F0"
-        sec_hover_bg = "#1E2E4A"
-        sec_hover_border = "#3B82F6"
+        sec_shadow = "0 2px 8px rgba(2, 6, 23, 0.35)"
+        sec_hover_bg = "linear-gradient(180deg, #253A5E 0%, #1B2C4A 100%)"
+        sec_hover_border = "#60A5FA"
         sec_hover_text = "#FFFFFF"
+        sec_hover_shadow = "0 8px 18px rgba(59, 130, 246, 0.25)"
     else:
-        sec_bg = "#FFFFFF"
-        sec_border = "#CBD5E1"
+        sec_bg = "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)"
+        sec_border = "#94A3B8"
         sec_text = "#0F172A"
-        sec_hover_bg = "#EFF6FF"
+        sec_shadow = "0 2px 6px rgba(15, 23, 42, 0.08)"
+        sec_hover_bg = "linear-gradient(180deg, #EFF6FF 0%, #DBEAFE 100%)"
         sec_hover_border = "#2563EB"
-        sec_hover_text = "#0F172A"
+        sec_hover_text = "#1D4ED8"
+        sec_hover_shadow = "0 8px 18px rgba(37, 99, 235, 0.18)"
 
     base_sel = '[data-testid="stMainBlockContainer"] [data-testid="stHorizontalBlock"] [data-testid="stButton"] button'
     prim_sels = (
@@ -606,52 +729,60 @@ def _construir_css_navegacao(modo_escuro: bool) -> str:
     return f"""
     <style>
     {base_sel} {{
-        border-radius: 12px !important;
-        min-height: 48px !important;
-        font-weight: 600 !important;
-        font-size: 0.92rem !important;
-        transition: all 0.18s ease !important;
-        padding: 0.45rem 0.75rem !important;
+        border-radius: 14px !important;
+        min-height: 54px !important;
+        font-weight: 700 !important;
+        font-size: 0.96rem !important;
+        letter-spacing: 0.01em !important;
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease !important;
+        padding: 0.5rem 0.85rem !important;
     }}
     {prim_sels} {{
-        background-color: #2563EB !important;
-        border: 1px solid #3B82F6 !important;
+        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 55%, #0284C7 100%) !important;
+        border: 2px solid #60A5FA !important;
         color: #FFFFFF !important;
-        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.38) !important;
+        transform: translateY(-2px) !important;
     }}
     {prim_hover_sels} {{
-        background-color: #1D4ED8 !important;
-        border-color: #60A5FA !important;
+        filter: brightness(1.06) !important;
+        border-color: #93C5FD !important;
         color: #FFFFFF !important;
-        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45) !important;
+        transform: translateY(-3px) !important;
     }}
     {prim_text_sels} {{
         color: #FFFFFF !important;
-        font-weight: 600 !important;
+        font-weight: 700 !important;
     }}
     {sec_sels} {{
-        background-color: {sec_bg} !important;
-        border: 1px solid {sec_border} !important;
+        background: {sec_bg} !important;
+        border: 1.5px solid {sec_border} !important;
         color: {sec_text} !important;
-        box-shadow: none !important;
+        box-shadow: {sec_shadow} !important;
     }}
     {sec_hover_sels} {{
-        background-color: {sec_hover_bg} !important;
+        background: {sec_hover_bg} !important;
         border-color: {sec_hover_border} !important;
         color: {sec_hover_text} !important;
-        transform: translateY(-1px);
+        transform: translateY(-3px) !important;
+        box-shadow: {sec_hover_shadow} !important;
     }}
     {sec_text_sels} {{
         color: {sec_text} !important;
-        font-weight: 600 !important;
+        font-weight: 700 !important;
     }}
     {sec_hover_text_sels} {{
         color: {sec_hover_text} !important;
+    }}
+    {base_sel}:active {{
+        transform: translateY(0px) scale(0.98) !important;
     }}
     {base_sel}:disabled {{
         opacity: 0.45 !important;
         cursor: not-allowed !important;
         transform: none !important;
+        box-shadow: none !important;
     }}
     </style>
     """
