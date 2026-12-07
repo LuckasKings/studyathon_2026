@@ -54,8 +54,8 @@ PAGINAS_DASHBOARD_I18N: dict[str, tuple[dict[str, str], ...]] = {
         {
             "chave": "metodologia",
             "rotulo": "6. Metodologia",
-            "titulo": "Metodologia Nexus, Limitações e Glossário",
-            "descricao": "Detalha a pergunta PECOT, os benefícios da metodologia Nexus, limitações e glossário.",
+            "titulo": "Metodologia Nexus, Downloads em PDF, Limitações e Glossário",
+            "descricao": "Disponibiliza o Artigo e Pôster em PDF para download e detalha a pergunta PECOT, metodologia Nexus, limitações e glossário.",
         },
     ),
     "en": (
@@ -92,8 +92,8 @@ PAGINAS_DASHBOARD_I18N: dict[str, tuple[dict[str, str], ...]] = {
         {
             "chave": "metodologia",
             "rotulo": "6. Methodology",
-            "titulo": "Nexus Methodology, Limitations, and Glossary",
-            "descricao": "Details the PECOT question, Nexus methodology benefits, limitations, and glossary.",
+            "titulo": "Nexus Methodology, PDF Downloads, Limitations, and Glossary",
+            "descricao": "Provides the full Paper and Poster PDFs for download and details the PECOT question, Nexus benefits, limitations, and glossary.",
         },
     ),
     "es": (
@@ -130,8 +130,8 @@ PAGINAS_DASHBOARD_I18N: dict[str, tuple[dict[str, str], ...]] = {
         {
             "chave": "metodologia",
             "rotulo": "6. Metodología",
-            "titulo": "Metodología Nexus, Limitaciones y Glosario",
-            "descricao": "Detalla la pregunta PECOT, los beneficios de la metodología Nexus, limitaciones y glosario.",
+            "titulo": "Metodología Nexus, Descargas en PDF, Limitaciones y Glosario",
+            "descricao": "Ofrece el Artículo y Póster en PDF para descarga y detalla la pregunta PECOT, metodología Nexus, limitaciones y glosario.",
         },
     ),
 }
@@ -1390,7 +1390,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "kpi4_help": "Proporção de pacientes do recorte com óbito registrado durante internação cardiovascular no SIH/SUS em 2024-2025 (não inclui óbitos ocorridos fora do hospital). AIHs por 100 pac indica o volume de internações hospitalares a cada 100 pacientes.",
         "caption_resumo_kpis": "Recorte ativo: {recorte} | Top 5% basal: {n_top5} pacientes | Novos entrantes incidentes no Top 5% em 2024-2025: {n_inc} ({pct_inc} dos não-Top5 basais) | Diárias de UTI CV: {uti}",
         "subtitulo_pareto_composicao": "Concentração Pareto e Composição do Gasto (Hospitalar vs. Ambulatorial)",
-        "info_pareto_composicao": "**O que esses dois gráficos mostram na prática:** uma minoria de 5% dos pacientes concentra mais de 60% de todo o gasto cardiovascular no SUS, e a maior parte dessa conta futura nasce de internações hospitalares (barras azuis do SIH) entre novos entrantes agudos, não do acompanhamento ambulatorial contínuo (SIA).",
+        "info_pareto_composicao": (
+            "**O que esses dois gráficos mostram na prática:**\n"
+            "- **Concentração extrema:** uma minoria de **5% dos pacientes** concentra mais de **60%** de todo o gasto cardiovascular no SUS.\n"
+            "- **Origem hospitalar:** a maior parte da conta futura nasce de internações hospitalares (barras azuis do SIH), e não do acompanhamento ambulatorial contínuo (SIA).\n"
+            "- **Foco preventivo:** esses picos concentram-se em novos entrantes agudos que poderiam ser rastreados antes da internação."
+        ),
         "grafico_pareto_vazio": "Curva de Pareto (sem dados disponíveis)",
         "grafico_pareto_titulo": "Curva de Pareto: {recorte} ({regiao})",
         "grafico_pareto_hover": "<b>{periodo}</b><br>Top %{{x}}% dos pacientes<br>Concentram %{{y:.1f}}% do gasto<extra></extra>",
@@ -1498,7 +1503,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "grafico_farm_eixo_x": "Razão de Risco / Chance (HR, RR ou OR)",
         "p2_caption_escopo": "**Escopo dinâmico:** responde ao Recorte Clínico e aos Filtros Laterais.",
         "p2_subtitulo_dinamica": "Dinâmica das 4 Trajetórias: Gasto Médio e Mortalidade Intra-Hospitalar",
-        "p2_info_trajetorias": "**Saída do Top 5% vs. novos entrantes:** no recorte ativo, {reg} dos pacientes do Top 5% basal saíram do grupo de maior custo (persistência de {pers}). Essa saída reflete redução efetiva de dispêndio: o gasto médio desse grupo caiu de {gbase} para {gout}/paciente (mediana de {med}, abaixo da média geral de {gmedia}). Ao mesmo tempo, os novos entrantes concentram {pct_inc} do gasto futuro e alta mortalidade hospitalar.",
+        "p2_info_trajetorias": (
+            "**Saída do Top 5% vs. novos entrantes:**\n"
+            "- **Alta renovação:** no recorte ativo, **{reg}** dos pacientes do Top 5% inicial saíram do grupo de maior custo (persistência de apenas **{pers}**).\n"
+            "- **Queda real de gasto:** quem saiu reduziu o gasto médio de **{gbase}** para **{gout}/paciente** (mediana de **{med}**, abaixo da média geral de {gmedia}).\n"
+            "- **Motor do custo futuro:** os novos entrantes concentram **{pct_inc}** do gasto no biênio seguinte e alta mortalidade intra-hospitalar."
+        ),
         "tab_traj_col_traj": "Trajetória",
         "tab_traj_col_pac": "Pacientes (N)",
         "tab_traj_col_pct_coorte": "% Coorte",
@@ -1513,10 +1523,20 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p2_caption_serie_uf": "Nota de escopo da série anual: com filtros demográficos ou por UF ativos, a curva anual abaixo reflete o agregado Geral / Macrorregião ({regiao}).",
         "p2_label_eixo": "Eixo de comparação (risco incidente e mortalidade)",
         "p2_help_eixo": "Escolha qual dimensão demográfica ou assistencial comparar quanto à entrada no Top 5% e à mortalidade intra-hospitalar CV.",
-        "p2_info_anual": "**Leitura prática:** a concentração de gastos no Top 5% permanece elevada em todos os anos (acima de 60%), mas a persistência de um ano para o outro é baixa; além disso, pacientes sem acesso prévio ao CEAF ou com uso frequente de UPA (>= 3 atendimentos) apresentam maior entrada incidente no Top 5% e maior mortalidade hospitalar.",
+        "p2_info_anual": (
+            "**Leitura prática da série anual e dos perfis de risco:**\n"
+            "- **Concentração estável:** todos os anos, o Top 5% concentra acima de **60%** dos gastos, mas poucos pacientes permanecem no topo de um ano para o outro.\n"
+            "- **Sinais de alerta antes da internação:** pacientes sem acesso prévio ao CEAF ou com uso frequente de UPA (**>= 3 atendimentos**) têm maior risco de virar Top 5% e maior mortalidade hospitalar."
+        ),
         "p3_caption_escopo": "**Escopo dinâmico:** acompanha o Recorte Clínico e os Filtros Laterais.",
         "p3_subtitulo": "Proporcionalidade por UF: Gasto Médio por Paciente vs. Cobertura Preventiva (CEAF)",
-        "p3_info": "**Gasto bruto versus proporcionalidade:** São Paulo lidera o gasto bruto cardiovascular (R$ 310,1 milhões, 40,2% da amostra), mas fica em 19º lugar no gasto médio por paciente (R$ 1.675/paciente), aliado à maior cobertura basal de medicamentos no CEAF (farmácia de alto custo do SUS, 29,6%). Em contrapartida, estados com baixa cobertura preventiva concentram maior gasto proporcional e dependência de internações (SIH): SC (R$ 3.183/paciente; 5,7% CEAF) e RN (R$ 3.259/paciente; 8,1% CEAF) superam amplamente o CE (R$ 1.078/paciente; 25,4% CEAF) em amostra semelhante de ~14,5 mil pacientes. Entre as 27 UFs, maior cobertura de CEAF correlaciona-se com menor mortalidade CV (Spearman rho = -0,3938, p = 0,0421). **Nota de escopo nacional (coorte completa de 460.627 adultos):** a associação protetora individual permanece consistente após ajuste com efeitos fixos das 27 UFs (OR = 0,5546; p < 0,0001), reconhecendo-se diferenças estaduais de registro entre SIA (ambulatorial) e SIH (hospitalar).",
+        "p3_info": (
+            "**Destaques por estado (Gasto bruto vs. proporcionalidade):**\n"
+            "- **Volume vs. gasto por paciente:** São Paulo lidera o gasto bruto (**R$ 310,1 milhões**, 40,2% da amostra), mas ocupa o **19º lugar** por paciente (**R$ 1.675**), apoiado por maior cobertura basal no CEAF (**29,6%**).\n"
+            "- **Lacuna preventiva e custo hospitalar:** estados com menor cobertura no CEAF têm maior gasto proporcional e peso de internações (SIH), como **SC (R$ 3.183/pac; 5,7% CEAF)** e **RN (R$ 3.259/pac; 8,1% CEAF)** frente ao **CE (R$ 1.078/pac; 25,4% CEAF)**.\n"
+            "- **Correlação entre os 27 estados:** maior cobertura no CEAF correlacionou-se a menor mortalidade cardiovascular (**Spearman rho = -0,3938, p = 0,0421**).\n"
+            "- **Robustez nacional (460.627 adultos):** a proteção associada ao CEAF permaneceu consistente após ajuste por efeitos fixos das 27 UFs (**OR = 0,5546; p < 0,0001**), considerando diferenças estaduais de faturamento SIA/SIH."
+        ),
         "p4_caption_escopo": "**Escopo dinâmico:** usa os dados reais do Recorte Clínico e dos Filtros Laterais selecionados.",
         "p4_subtitulo": "Simulador Interativo de Impacto Orçamentário no SUS (Cenários)",
         "p4_caption_como_usar": "Como usar os 4 controles: (1) selecione o grupo-alvo da estratégia, (2) ajuste a redução hipotética de novos entrantes no Top 5%, (3) defina o custo mensal da busca ativa/navegação por paciente e (4) escolha a duração do programa em meses. Para testar o cenário de maior retorno clínico-financeiro, selecione Doença Isquêmica (I20-I25) no topo e mantenha Alto risco: UPA frequente (>= 3) sem CEAF.",
@@ -1540,7 +1560,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p4_kpi4_titulo": "Economia Líquida Estimada",
         "p4_kpi4_delta": "Ponto de equilíbrio: {eq}/pac/mês",
         "p4_kpi4_help": "Diferença entre a economia potencial estimada e o custo total do programa neste cenário simulado. O ponto de equilíbrio é o valor máximo por paciente/mês para o programa se pagar.",
-        "p4_info_economia": "**Como ler a Economia Líquida Estimada (cenário simulado):** cada entrada no Top 5% evitada gera economia potencial estimada de {inc} no biênio, mas o custo do acompanhamento incide sobre todos os {alvo} pacientes monitorados. Sempre que o custo mensal simulado ({custo_mes}/pac/mês) supera o ponto de equilíbrio ({eq}/pac/mês), o saldo líquido estimado fica negativo, mostrando por que priorizar grupos de maior risco é essencial para viabilidade orçamentária.",
+        "p4_info_economia": (
+            "**Como ler a Economia Líquida Estimada (cenário simulado):**\n"
+            "- **Ganho por caso evitado:** cada entrada no Top 5% evitada gera economia potencial estimada de **{inc}** no biênio.\n"
+            "- **Custo sobre toda a busca ativa:** a despesa do acompanhamento incide sobre todos os **{alvo} pacientes** monitorados.\n"
+            "- **Regra de viabilidade:** sempre que o custo simulado (**{custo_mes}/pac/mês**) supera o ponto de equilíbrio (**{eq}/pac/mês**), o saldo líquido fica negativo, reforçando a importância de priorizar grupos de maior risco."
+        ),
         "p4_expander_s6": "Referência Oficial S6: Cenários Nacionais (BIA e Sensibilidade BPS)",
         "p4_caption_escopo_s6": "**Escopo fixo nacional** (coorte completa de 460.627 adultos; não se altera pelos filtros laterais).",
         "p4_caption_base_s6": "Linha de base nacional (21.380 entrantes incidentes): gasto médio de {g_inc} vs. {g_est} no estável (economia potencial estimada de {econ} por caso evitado nos cenários simulados).",
@@ -1552,8 +1577,18 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p5_info_sem_chaves": "Arquivo resultados_estatisticos.json carregado, mas sem chaves padrão de especificação ou modelos. Verifique o esquema esperado em dados/deploy/resultados_estatisticos.json.",
         "p5_subtitulo_lit": "### Comparação dos Principais Achados com a Literatura Científica",
         "p5_caption_lit": "Síntese estruturada entre benchmarks internacionais e nacionais (concentração no Top 5%, regressão à média, predição e calibração de entrada incidente, ensaios clínicos pivô, seguimento clínico e restrição fiscal) e os resultados da coorte SUS Nexus.",
-        "p5_info_lit_1": "**Como ler (Concentração e Persistência):** sem Atenção Primária registrada, a alta complexidade cardiovascular do SUS (SIA+SIH) concentra **64,6%** do gasto no Top 5% (vs. ~55% em Wammes et al., 2018), com menor persistência bienal (**7,2%** vs. 24% a 48%), pois picos agudos hospitalares tendem a regredir à média.",
-        "p5_info_lit_2": "**Como ler (Farmacoeconomia vs. Ensaios Pivô):** valores **abaixo de 1,0** (à esquerda da linha tracejada) indicam associação com menor risco; quando o IC 95% cruza **1,0**, o resultado é **inconclusivo**. **Sacubitril/Valsartana (I50)** e **Atorvastatina (I20-I25)** convergem com os ensaios PARADIGM-HF e CTT; **Clopidogrel (I20-I25)** soma efeito do fármaco e vínculo ambulatorial (vs. CURE). Já a **Dapagliflozina (1,33; IC 0,80 a 2,19; p = 0,27) não indica aumento de risco**: diferente do efeito agregado do CEAF (**OR = 0,51**), o PCDT de 2022-2023 restringiu o uso a diabéticos (0 de 49.193 sem DM2), restando amostra pequena em IC+DM2 (4.223 pacientes; 131 eventos) e posterior expansão para 118,5 mil usuários em 2024-2025 no grupo controle.",
+        "p5_info_lit_1": (
+            "**Como ler (Concentração e Persistência):**\n"
+            "- **Concentração no topo:** na alta complexidade do SUS (SIA+SIH, sem Atenção Primária), o Top 5% concentra **64,6%** do gasto (vs. ~55% em Wammes et al., 2018).\n"
+            "- **Menor persistência bienal:** apenas **7,2%** seguem no Top 5% (vs. 24% a 48% na literatura), pois picos hospitalares agudos tendem a regredir à média."
+        ),
+        "p5_info_lit_2": (
+            "**Como ler (Farmacoeconomia vs. Ensaios Pivô):**\n"
+            "- **Regra visual:** valores **abaixo de 1,0** (à esquerda da linha tracejada) indicam menor risco observado; quando o IC 95% cruza **1,0**, o resultado é **inconclusivo**.\n"
+            "- **Alinhamento clínico:** **Sacubitril/Valsartana (I50)** e **Atorvastatina (I20-I25)** convergem diretamente com os ensaios PARADIGM-HF e CTT.\n"
+            "- **Efeito combinado:** **Clopidogrel (I20-I25)** soma a proteção do fármaco ao vínculo ambulatorial contínuo (vs. ensaio CURE).\n"
+            "- **Por que Dapagliflozina (1,33; IC 0,80 a 2,19; p = 0,27) é inconclusiva:** ao contrário do CEAF agregado (**OR = 0,51**), em 2022-2023 o protocolo limitou a dispensação a diabéticos (0/49.193 sem DM2), deixando amostra pequena em IC+DM2 (4.223 pacientes; 131 eventos) e forte expansão para 118,5 mil usuários em 2024-2025 no grupo controle."
+        ),
         "p5_exp_spec": "Detalhamento Técnico: Especificação e Validação ({n})",
         "p5_cap_spec": "Testes formais de especificação empírica: Park Modificado, Pregibon, holdout 70/30 (AUC-ROC = poder de discriminação; Brier = precisão probabilística) e equilíbrio SMD entre grupos (IPTW/ATO).",
         "p5_exp_m1_m2": "Detalhamento Técnico: Logit e Modelo em Duas Partes ({n})",
@@ -1726,7 +1761,20 @@ TEXTOS: dict[str, dict[str, str]] = {
         "met_p3_md": "- **Pilar 1 (Regressão Logística de Trajetórias e Risco):** Logit Multinomial para comparar as quatro trajetórias econômicas e Logit Binário com validação fora da amostra (`70/30`), avaliado por `AUC-ROC`, Escore de Brier e calibração por decis.\n- **Pilar 2 (Modelo em Duas Partes para Gastos):** combina Logit (probabilidade de ter gasto maior que zero) e GLM Gamma/log (intensidade de gasto entre quem teve custo positivo), tratando o excesso de zeros e a forte assimetria de custos em saúde.\n- **Pilar 3 (Estratificação Clínica e *Overlap Weights*):** avaliação separada dentro dos subgrupos de Doença Isquêmica (`I20-I25`) e Insuficiência Cardíaca (`I50`), usando ponderação *Overlap Weights* (ATO) para equilibrar características basais observadas. Todos os achados representam **associação observacional**, sem caráter experimental.",
         "lim_expander_titulo": "Limitações Estruturais dos Dados (SIH/SIA e Nexus)",
         "lim_intro": "A leitura dos resultados deve considerar as seguintes fronteiras estruturais dos sistemas administrativos do SUS (`SIH` e `SIA`) e da construção do recorte Nexus:",
-        "lim_info_uf": "**Nota sobre heterogeneidade estadual (27 UFs):** o tamanho da amostra varia expressivamente entre as unidades federativas (estados menos populosos possuem menor número de pacientes observados e maior variabilidade estatística). Além disso, existem diferenças operacionais estaduais de registro e faturamento entre as autorizações ambulatoriais (`SIA/APAC`) e as internações hospitalares (`SIH`), o que exige cautela ao comparar taxas brutas entre UFs.",
+        "lim_info_uf": (
+            "**Nota sobre heterogeneidade estadual (27 UFs):**\n"
+            "- **Tamanho amostral desigual:** estados menos populosos possuem menor número de pacientes observados e maior variabilidade estatística.\n"
+            "- **Regras de faturamento SIA/SIH:** existem diferenças operacionais estaduais de registro entre autorizações ambulatoriais (`SIA/APAC`) e internações (`SIH`), exigindo cautela ao comparar taxas brutas entre estados."
+        ),
+        "dl_subtitulo": "Documentos Oficiais para Download (PDF)",
+        "dl_artigo_titulo": "Artigo Científico Completo (Entrega A)",
+        "dl_artigo_desc": "Estudo completo aderente às diretrizes RECORD/STROBE e ISPOR (16 páginas), com modelagem econométrica, sensibilidades S1 a S6 e referências verificadas.",
+        "dl_artigo_btn": "Baixar Artigo Científico (PDF)",
+        "dl_artigo_indisp": "Arquivo PDF do artigo não encontrado no diretório docs/.",
+        "dl_poster_titulo": "Pôster Científico A0 (Entrega A)",
+        "dl_poster_desc": "Síntese visual vetorial em formato A0 retrato (841 x 1.189 mm) com pergunta PECOT colorida, 4 KPIs, 3 figuras e QR Code do dashboard.",
+        "dl_poster_btn": "Baixar Pôster Científico A0 (PDF)",
+        "dl_poster_indisp": "Arquivo PDF do pôster não encontrado no diretório reports/poster/.",
         "glos_expander_titulo": "Glossário Pesquisável de Termos, Siglas e Variáveis",
         "glos_label_busca": "Pesquisar no glossário",
         "glos_placeholder_busca": "Digite uma sigla, indicador ou variável...",
@@ -1827,7 +1875,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "kpi4_help": "Share of patients in the slice with an in-hospital death recorded during a cardiovascular admission in SIH/SUS in 2024-2025 (excludes out-of-hospital deaths). AIHs per 100 pat shows hospital admission volume per 100 patients.",
         "caption_resumo_kpis": "Active slice: {recorte} | Baseline Top 5%: {n_top5} patients | New incident Top 5% entrants in 2024-2025: {n_inc} ({pct_inc} of baseline non-Top 5%) | CV ICU bed-days: {uti}",
         "subtitulo_pareto_composicao": "Pareto Concentration and Spending Composition (Hospital vs. Outpatient)",
-        "info_pareto_composicao": "**What these two charts show in practice:** a 5% minority of patients concentrates over 60% of all cardiovascular spending in SUS, and most of that future bill arises from hospital admissions (blue SIH bars) among acute new entrants rather than continuous outpatient care (SIA).",
+        "info_pareto_composicao": (
+            "**What these two charts show in practice:**\n"
+            "- **Extreme concentration:** a **5% minority of patients** concentrates over **60%** of all cardiovascular spending in SUS.\n"
+            "- **Hospital-driven bill:** most future spending comes from inpatient hospitalizations (blue SIH bars), not continuous outpatient follow-up (SIA).\n"
+            "- **Preventive target:** these cost spikes arise mainly among acute new entrants who can be screened prior to admission."
+        ),
         "grafico_pareto_vazio": "Pareto Curve (no data available)",
         "grafico_pareto_titulo": "Pareto Curve: {recorte} ({regiao})",
         "grafico_pareto_hover": "<b>{periodo}</b><br>Top %{{x}}% of patients<br>Account for %{{y:.1f}}% of spending<extra></extra>",
@@ -1935,7 +1988,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "grafico_farm_eixo_x": "Risk / Odds Ratio (HR, RR, or OR)",
         "p2_caption_escopo": "**Dynamic scope:** updates with the Clinical Slice and Sidebar Filters.",
         "p2_subtitulo_dinamica": "4-Trajectory Dynamics: Mean Spending and In-Hospital Mortality",
-        "p2_info_trajetorias": "**Top 5% exit vs. new entrants:** in the active slice, {reg} of baseline Top 5% patients exited the high-cost group (persistence of {pers}). This exit reflects a genuine drop in spending: mean spending in this group fell from {gbase} to {gout}/patient (median {med}, below the overall mean of {gmedia}). Meanwhile, new entrants account for {pct_inc} of future spending and high hospital mortality.",
+        "p2_info_trajetorias": (
+            "**Top 5% exit vs. new entrants:**\n"
+            "- **High turnover:** in the active slice, **{reg}** of baseline Top 5% patients exited the high-cost group (persistence of only **{pers}**).\n"
+            "- **Genuine spending drop:** those who exited reduced mean spending from **{gbase}** to **{gout}/patient** (median **{med}**, below the overall mean of {gmedia}).\n"
+            "- **Driver of future spending:** new entrants concentrate **{pct_inc}** of next-period spending and high in-hospital mortality."
+        ),
         "tab_traj_col_traj": "Trajectory",
         "tab_traj_col_pac": "Patients (N)",
         "tab_traj_col_pct_coorte": "% Cohort",
@@ -1950,10 +2008,20 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p2_caption_serie_uf": "Annual series scope note: with demographic or state filters active, the annual curve below reflects the General / Macroregion aggregate ({regiao}).",
         "p2_label_eixo": "Comparison axis (incident risk and mortality)",
         "p2_help_eixo": "Choose which demographic or care-access dimension to compare on Top 5% entry and in-hospital CV mortality.",
-        "p2_info_anual": "**Practical takeaway:** spending concentration in the Top 5% stays above 60% every year, yet year-over-year persistence is low; moreover, patients without prior CEAF access or with frequent emergency care visits (UPA >= 3) experience higher incident Top 5% entry and higher hospital mortality.",
+        "p2_info_anual": (
+            "**Practical takeaway from annual trends and risk profiles:**\n"
+            "- **Persistent concentration:** every year, the Top 5% concentrates over **60%** of spending, yet few patients remain at the top from one year to the next.\n"
+            "- **Pre-admission warning signals:** patients without prior CEAF access or with frequent urgent care visits (**UPA >= 3**) face higher incident Top 5% risk and higher hospital mortality."
+        ),
         "p3_caption_escopo": "**Dynamic scope:** follows the Clinical Slice and Sidebar Filters.",
         "p3_subtitulo": "State Proportionality (UF): Mean Spending per Patient vs. Preventive Coverage (CEAF)",
-        "p3_info": "**Gross spending vs. proportionality:** São Paulo leads gross cardiovascular spending (R$ 310.1 million, 40.2% of the cohort) yet ranks 19th in mean spending per patient (R$ 1,675/patient), supported by the highest baseline CEAF coverage (high-cost SUS pharmacy, 29.6%). Conversely, states with low preventive coverage concentrate higher proportional spending and hospital dependence (SIH): SC (R$ 3,183/patient; 5.7% CEAF) and RN (R$ 3,259/patient; 8.1% CEAF) markedly exceed CE (R$ 1,078/patient; 25.4% CEAF) across comparable ~14.5k patient samples. Across all 27 states, higher CEAF coverage correlates with lower CV mortality (Spearman rho = -0.3938, p = 0.0421). **National scope note (full 460,627-adult cohort):** the individual protective association remains consistent after adjusting for fixed effects across all 27 states (OR = 0.5546; p < 0.0001), while accounting for state-level billing differences between SIA (outpatient) and SIH (inpatient).",
+        "p3_info": (
+            "**State highlights (Gross spending vs. proportionality):**\n"
+            "- **Volume vs. per-patient spending:** São Paulo leads gross CV spending (**R$ 310.1 million**, 40.2% of the cohort) yet ranks **19th** per patient (**R$ 1,675**), supported by the highest baseline CEAF coverage (**29.6%**).\n"
+            "- **Preventive gap and hospital reliance:** states with low CEAF coverage show higher proportional spending and SIH reliance, such as **SC (R$ 3,183/pat; 5.7% CEAF)** and **RN (R$ 3,259/pat; 8.1% CEAF)** vs. **CE (R$ 1,078/pat; 25.4% CEAF)**.\n"
+            "- **Cross-state correlation (27 states):** higher CEAF coverage correlated with lower CV mortality (**Spearman rho = -0.3938, p = 0.0421**).\n"
+            "- **National robustness (460,627 adults):** individual CEAF protection remained consistent after adjusting for 27-state fixed effects (**OR = 0.5546; p < 0.0001**), accounting for state-level SIA/SIH billing variation."
+        ),
         "p4_caption_escopo": "**Dynamic scope:** uses real aggregated data matching the selected Clinical Slice and Sidebar Filters.",
         "p4_subtitulo": "Interactive SUS Budget Impact Simulator (Scenarios)",
         "p4_caption_como_usar": "How to use the 4 controls: (1) select the target group, (2) adjust the hypothetical reduction in new Top 5% entrants, (3) set monthly active navigation cost per patient, and (4) choose program duration in months. To test the highest clinical-financial return scenario, select Ischemic Heart Disease (I20-I25) at the top and keep High risk: Frequent UPA (>= 3) without CEAF.",
@@ -1977,7 +2045,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p4_kpi4_titulo": "Estimated Net Savings",
         "p4_kpi4_delta": "Break-even: {eq}/pat/month",
         "p4_kpi4_help": "Difference between estimated gross savings and total simulated program cost. Break-even is the maximum monthly cost per patient for the program to pay for itself.",
-        "p4_info_economia": "**How to read Estimated Net Savings (simulated scenario):** each avoided Top 5% entry generates estimated potential savings of {inc} over two years, whereas navigation costs apply to all {alvo} enrolled patients. Whenever the simulated monthly cost ({custo_mes}/pat/month) exceeds the break-even threshold ({eq}/pat/month), net savings turn negative, showing why risk prioritization is essential for fiscal viability.",
+        "p4_info_economia": (
+            "**How to read Estimated Net Savings (simulated scenario):**\n"
+            "- **Gain per avoided case:** each avoided Top 5% entry generates estimated potential savings of **{inc}** over two years.\n"
+            "- **Program cost across all enrollees:** navigation expenses apply to all **{alvo} monitored patients**.\n"
+            "- **Break-even rule:** whenever simulated monthly cost (**{custo_mes}/pat/month**) exceeds break-even (**{eq}/pat/month**), net savings turn negative, showing why risk targeting is essential."
+        ),
         "p4_expander_s6": "Official Reference S6: National Scenarios (BIA and BPS Sensitivity)",
         "p4_caption_escopo_s6": "**Fixed national scope** (full cohort of 460,627 adults; unchanged by sidebar filters).",
         "p4_caption_base_s6": "National baseline (21,380 incident entrants): mean spending of {g_inc} vs. {g_est} in the stable group (estimated potential savings of {econ} per avoided case in simulated scenarios).",
@@ -1989,8 +2062,18 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p5_info_sem_chaves": "resultados_estatisticos.json loaded without expected specification or model keys. Verify the schema in dados/deploy/resultados_estatisticos.json.",
         "p5_subtitulo_lit": "### Comparison of Main Findings with Scientific Literature",
         "p5_caption_lit": "Structured synthesis across international and Brazilian benchmarks (Top 5% concentration, regression to the mean, incident entry prediction and calibration, pivotal clinical trials, clinical follow-up, and fiscal constraint) versus SUS Nexus findings.",
-        "p5_info_lit_1": "**How to read (Concentration and Persistence):** without recorded Primary Care, SUS high-complexity cardiovascular care (SIA+SIH) concentrates **64.6%** of spending in the Top 5% (vs. ~55% in Wammes et al., 2018), with lower two-year persistence (**7.2%** vs. 24% to 48%) because acute inpatient spikes regress to the mean.",
-        "p5_info_lit_2": "**How to read (Pharmacoeconomics vs. Pivotal Trials):** values **below 1.0** (left of the dashed line) indicate association with lower risk; when the 95% CI crosses **1.0**, the result is **inconclusive**. **Sacubitril/Valsartan (I50)** and **Atorvastatin (I20-I25)** align closely with PARADIGM-HF and CTT; **Clopidogrel (I20-I25)** combines drug effect and outpatient care linkage (vs. CURE). For **Dapagliflozin (1.33; CI 0.80 to 2.19; p = 0.27), this does not indicate higher risk**: unlike overall CEAF (**OR = 0.51**), the 2022-2023 SUS protocol restricted coverage to diabetic patients (0 of 49,193 without T2DM), leaving a small HF+T2DM sample (4,223 patients; 131 events) followed by rapid expansion to 118.5k users in 2024-2025 in the control group.",
+        "p5_info_lit_1": (
+            "**How to read (Concentration and Persistence):**\n"
+            "- **Higher top concentration:** in SUS high complexity (SIA+SIH without Primary Care), the Top 5% accounts for **64.6%** of spending (vs. ~55% in Wammes et al., 2018).\n"
+            "- **Lower two-year persistence:** only **7.2%** stay in the Top 5% (vs. 24% to 48% in literature) because acute inpatient spikes regress to the mean."
+        ),
+        "p5_info_lit_2": (
+            "**How to read (Pharmacoeconomics vs. Pivotal Trials):**\n"
+            "- **Visual rule:** values **below 1.0** (left of the dashed line) indicate lower observed risk; when the 95% CI crosses **1.0**, the estimate is **inconclusive**.\n"
+            "- **Clinical convergence:** **Sacubitril/Valsartan (I50)** and **Atorvastatin (I20-I25)** closely match PARADIGM-HF and CTT.\n"
+            "- **Combined care signal:** **Clopidogrel (I20-I25)** captures both drug protection and continuous outpatient linkage (vs. CURE).\n"
+            "- **Why Dapagliflozin (1.33; CI 0.80 to 2.19; p = 0.27) is inconclusive:** unlike overall CEAF (**OR = 0.51**), 2022-2023 guidelines restricted use to diabetic patients (0/49,193 without T2DM), leaving a small HF+T2DM sample (4,223 patients; 131 events) followed by expansion to 118.5k users in 2024-2025 in the control arm."
+        ),
         "p5_exp_spec": "Technical Details: Specification and Validation ({n})",
         "p5_cap_spec": "Formal empirical specification tests: Modified Park, Pregibon, 70/30 holdout (AUC-ROC = discrimination; Brier = probability calibration), and covariate SMD balance (IPTW/ATO).",
         "p5_exp_m1_m2": "Technical Details: Logit and Two-Part Model ({n})",
@@ -2163,7 +2246,20 @@ TEXTOS: dict[str, dict[str, str]] = {
         "met_p3_md": "- **Pillar 1 (Trajectory & Risk Logistic Regression):** Multinomial Logit comparing the four spending trajectories and Binary Logit with `70/30` out-of-sample validation (`AUC-ROC`, Brier Score, and decile calibration).\n- **Pillar 2 (Two-Part Expenditure Model):** combines Logit (probability of positive cost) and Gamma/Log GLM (cost intensity among positive spenders), addressing excess zeros and right skewness.\n- **Pillar 3 (Clinical Stratification & Overlap Weights):** indication-stratified analysis within Ischemic Heart Disease (`I20-I25`) and Heart Failure (`I50`), using Overlap Weights (ATO) to balance observed baseline severity. All estimates represent **observational associations**, not experimental proof.",
         "lim_expander_titulo": "Structural Data Limitations (SIH/SIA and Nexus)",
         "lim_intro": "Interpretation of results must account for the following structural boundaries of SUS administrative systems (`SIH` and `SIA`) and the Nexus dataset construction:",
-        "lim_info_uf": "**Note on state heterogeneity (27 states):** sample sizes vary substantially across Brazilian states (smaller states have fewer observed patients and higher statistical variance). Operational billing and coding practices also differ across states between outpatient authorizations (`SIA/APAC`) and hospital admissions (`SIH`), requiring caution when comparing crude rates across states.",
+        "lim_info_uf": (
+            "**Note on state heterogeneity (27 states):**\n"
+            "- **Unequal sample sizes:** less populous states have fewer observed patients and higher statistical variance.\n"
+            "- **SIA/SIH billing practices:** operational coding differs across states between outpatient authorizations (`SIA/APAC`) and hospital admissions (`SIH`), requiring caution when comparing crude rates."
+        ),
+        "dl_subtitulo": "Official Documents for Download (PDF)",
+        "dl_artigo_titulo": "Full Scientific Manuscript (Deliverable A)",
+        "dl_artigo_desc": "Complete RECORD/STROBE and ISPOR-compliant manuscript (16 pages), detailing econometric specifications, sensitivities S1-S6, and verified references.",
+        "dl_artigo_btn": "Download Scientific Paper (PDF)",
+        "dl_artigo_indisp": "Paper PDF file not found in docs/.",
+        "dl_poster_titulo": "Scientific Poster A0 (Deliverable A)",
+        "dl_poster_desc": "High-resolution portrait A0 vector poster (841 x 1,189 mm) with color-coded PECOT question, 4 KPIs, 3 charts, and dashboard QR Code.",
+        "dl_poster_btn": "Download A0 Scientific Poster (PDF)",
+        "dl_poster_indisp": "Poster PDF file not found in reports/poster/.",
         "glos_expander_titulo": "Searchable Glossary of Terms, Acronyms, and Variables",
         "glos_label_busca": "Search glossary",
         "glos_placeholder_busca": "Type an acronym, indicator, or variable...",
@@ -2264,7 +2360,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "kpi4_help": "Proporción de pacientes del recorte con fallecimiento registrado durante hospitalización cardiovascular en SIH/SUS en 2024-2025 (no incluye fallecimientos fuera del hospital). AIHs por 100 pac indica el volumen de hospitalizaciones por cada 100 pacientes.",
         "caption_resumo_kpis": "Recorte activo: {recorte} | Top 5% basal: {n_top5} pacientes | Nuevos ingresantes incidentes al Top 5% en 2024-2025: {n_inc} ({pct_inc} de los no-Top 5% basales) | Días de UCI CV: {uti}",
         "subtitulo_pareto_composicao": "Concentración de Pareto y Composición del Gasto (Hospitalario vs. Ambulatorio)",
-        "info_pareto_composicao": "**Qué muestran estos dos gráficos en la práctica:** una minoría del 5% de los pacientes concentra más del 60% de todo el gasto cardiovascular en el SUS, y la mayor parte de esa cuenta futura nace de hospitalizaciones (barras azules del SIH) entre nuevos ingresantes agudos, no del seguimiento ambulatorio continuo (SIA).",
+        "info_pareto_composicao": (
+            "**Qué muestran estos dos gráficos en la práctica:**\n"
+            "- **Concentración extrema:** una minoría del **5% de los pacientes** concentra más del **60%** de todo el gasto cardiovascular en el SUS.\n"
+            "- **Origen hospitalario:** la mayor parte de la cuenta futura nace de internaciones hospitalarias (barras azules del SIH) y no del seguimiento ambulatorio continuo (SIA).\n"
+            "- **Foco preventivo:** esos picos se concentran en nuevos ingresantes agudos que pueden ser detectados antes de la hospitalización."
+        ),
         "grafico_pareto_vazio": "Curva de Pareto (sin datos disponibles)",
         "grafico_pareto_titulo": "Curva de Pareto: {recorte} ({regiao})",
         "grafico_pareto_hover": "<b>{periodo}</b><br>Top %{{x}}% de los pacientes<br>Concentran %{{y:.1f}}% del gasto<extra></extra>",
@@ -2372,7 +2473,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "grafico_farm_eixo_x": "Razón de Riesgo / Momios (HR, RR u OR)",
         "p2_caption_escopo": "**Alcance dinámico:** responde al Recorte Clínico y a los Filtros Laterales.",
         "p2_subtitulo_dinamica": "Dinámica de las 4 Trayectorias: Gasto Medio y Mortalidad Intrahospitalaria",
-        "p2_info_trajetorias": "**Salida del Top 5% vs. nuevos ingresantes:** en el recorte activo, el {reg} de los pacientes del Top 5% basal salió del grupo de mayor costo (persistencia del {pers}). Esta salida refleja una reducción efectiva del gasto: el gasto medio de este grupo cayó de {gbase} a {gout}/paciente (mediana de {med}, por debajo de la media general de {gmedia}). Al mismo tiempo, los nuevos ingresantes concentran el {pct_inc} del gasto futuro y alta mortalidad hospitalaria.",
+        "p2_info_trajetorias": (
+            "**Salida del Top 5% vs. nuevos ingresantes:**\n"
+            "- **Alta rotación:** en el recorte activo, el **{reg}** de los pacientes del Top 5% basal salió del grupo de mayor costo (persistencia de solo **{pers}**).\n"
+            "- **Caída real del gasto:** quienes salieron redujeron su gasto medio de **{gbase}** a **{gout}/paciente** (mediana de **{med}**, por debajo de la media general de {gmedia}).\n"
+            "- **Motor del costo futuro:** los nuevos ingresantes concentran el **{pct_inc}** del gasto en el bienio siguiente y alta mortalidad intrahospitalaria."
+        ),
         "tab_traj_col_traj": "Trayectoria",
         "tab_traj_col_pac": "Pacientes (N)",
         "tab_traj_col_pct_coorte": "% Cohorte",
@@ -2387,10 +2493,20 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p2_caption_serie_uf": "Nota de alcance de la serie anual: con filtros demográficos o por UF activos, la curva anual inferior refleja el agregado General / Macrorregión ({regiao}).",
         "p2_label_eixo": "Eje de comparación (riesgo incidente y mortalidad)",
         "p2_help_eixo": "Elija qué dimensión demográfica o asistencial comparar en cuanto al ingreso al Top 5% y la mortalidad intrahospitalaria CV.",
-        "p2_info_anual": "**Lectura práctica:** la concentración de gastos en el Top 5% permanece elevada todos los años (por encima del 60%), pero la persistencia interanual es baja; además, pacientes sin acceso previo a CEAF o con uso frecuente de UPA (>= 3 visitas) presentan mayor ingreso incidente al Top 5% y mayor mortalidad hospitalaria.",
+        "p2_info_anual": (
+            "**Lectura práctica de la serie anual y perfiles de riesgo:**\n"
+            "- **Concentración sostenida:** todos los años, el Top 5% concentra más del **60%** del gasto, pero pocos pacientes permanecen en la cima de un año a otro.\n"
+            "- **Señales de alerta previas:** pacientes sin acceso previo a CEAF o con uso frecuente de UPA (**>= 3 visitas**) presentan mayor ingreso incidente al Top 5% y mayor mortalidad hospitalaria."
+        ),
         "p3_caption_escopo": "**Alcance dinámico:** acompaña al Recorte Clínico y los Filtros Laterales.",
         "p3_subtitulo": "Proporcionalidad por UF: Gasto Medio por Paciente vs. Cobertura Preventiva (CEAF)",
-        "p3_info": "**Gasto bruto versus proporcionalidad:** São Paulo lidera el gasto bruto cardiovascular (R$ 310,1 millones, 40,2% de la muestra), pero ocupa el puesto 19 en gasto medio por paciente (R$ 1.675/paciente), respaldado por la mayor cobertura basal en el CEAF (farmacia de alto costo del SUS, 29,6%). En contraste, estados con baja cobertura preventiva concentran mayor gasto proporcional y dependencia hospitalaria (SIH): SC (R$ 3.183/paciente; 5,7% CEAF) y RN (R$ 3.259/paciente; 8,1% CEAF) superan ampliamente a CE (R$ 1.078/paciente; 25,4% CEAF) en muestras comparables de ~14,5 mil pacientes. Entre los 27 estados, una mayor cobertura de CEAF se correlaciona con menor mortalidad CV (Spearman rho = -0,3938, p = 0,0421). **Nota de alcance nacional (cohorte completa de 460.627 adultos):** la asociación protectora individual se mantiene consistente tras ajustar por efectos fijos de los 27 estados (OR = 0,5546; p < 0,0001), reconociendo diferencias estatales de registro entre SIA (ambulatorio) y SIH (hospitalario).",
+        "p3_info": (
+            "**Destacados por estado (Gasto bruto vs. proporcionalidad):**\n"
+            "- **Volumen vs. gasto por paciente:** São Paulo lidera el gasto bruto (**R$ 310,1 millones**, 40,2% de la muestra), pero ocupa el **puesto 19** por paciente (**R$ 1.675**), respaldado por la mayor cobertura basal de CEAF (**29,6%**).\n"
+            "- **Brecha preventiva y peso hospitalario:** estados con baja cobertura CEAF muestran mayor gasto proporcional y dependencia hospitalaria (SIH), como **SC (R$ 3.183/pac; 5,7% CEAF)** y **RN (R$ 3.259/pac; 8,1% CEAF)** frente a **CE (R$ 1.078/pac; 25,4% CEAF)**.\n"
+            "- **Correlación entre los 27 estados:** mayor cobertura CEAF se correlacionó con menor mortalidad CV (**Spearman rho = -0,3938, p = 0,0421**).\n"
+            "- **Robustez nacional (460.627 adultos):** la asociación protectora se mantuvo consistente tras ajustar por efectos fijos de los 27 estados (**OR = 0,5546; p < 0,0001**), considerando diferencias estatales SIA/SIH."
+        ),
         "p4_caption_escopo": "**Alcance dinámico:** utiliza los datos reales del Recorte Clínico y los Filtros Laterales seleccionados.",
         "p4_subtitulo": "Simulador Interactivo de Impacto Presupuestario en el SUS (Escenarios)",
         "p4_caption_como_usar": "Cómo usar los 4 controles: (1) seleccione el grupo objetivo de la estrategia, (2) ajuste la reducción hipotética de nuevos ingresantes al Top 5%, (3) defina el costo mensual de búsqueda activa/navegación por paciente y (4) elija la duración del programa en meses. Para probar el escenario de mayor retorno clínico-financiero, seleccione Enfermedad Isquémica (I20-I25) arriba y mantenga Alto riesgo: UPA frecuente (>= 3) sin CEAF.",
@@ -2414,7 +2530,12 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p4_kpi4_titulo": "Ahorro Neto Estimado",
         "p4_kpi4_delta": "Punto de equilibrio: {eq}/pac/mes",
         "p4_kpi4_help": "Diferencia entre el ahorro potencial estimado y el costo total del programa simulado. El punto de equilibrio es el costo mensual máximo por paciente para que el programa se autofinancie.",
-        "p4_info_economia": "**Cómo leer el Ahorro Neto Estimado (escenario simulado):** cada ingreso al Top 5% evitado genera un ahorro potencial estimado de {inc} en el bienio, pero el costo del acompañamiento recae sobre todos los {alvo} pacientes monitoreados. Cuando el costo mensual simulado ({custo_mes}/pac/mes) supera el punto de equilibrio ({eq}/pac/mes), el saldo neto estimado resulta negativo, demostrando por qué priorizar grupos de mayor riesgo es clave para la viabilidad presupuestaria.",
+        "p4_info_economia": (
+            "**Cómo leer el Ahorro Neto Estimado (escenario simulado):**\n"
+            "- **Ahorro por caso evitado:** cada ingreso al Top 5% evitado genera un ahorro potencial estimado de **{inc}** en el bienio.\n"
+            "- **Costo sobre toda la cohorte vigilada:** el gasto de navegación recae sobre todos los **{alvo} pacientes** monitoreados.\n"
+            "- **Regla de equilibrio:** cuando el costo mensual simulado (**{custo_mes}/pac/mes**) supera el punto de equilibrio (**{eq}/pac/mes**), el saldo neto resulta negativo, mostrando por qué priorizar mayor riesgo es indispensable."
+        ),
         "p4_expander_s6": "Referencia Oficial S6: Escenarios Nacionales (BIA y Sensibilidad BPS)",
         "p4_caption_escopo_s6": "**Alcance fijo nacional** (cohorte completa de 460.627 adultos; no cambia con los filtros laterales).",
         "p4_caption_base_s6": "Línea de base nacional (21.380 ingresantes incidentes): gasto medio de {g_inc} vs. {g_est} en estables (ahorro potencial estimado de {econ} por caso evitado en escenarios simulados).",
@@ -2426,8 +2547,18 @@ TEXTOS: dict[str, dict[str, str]] = {
         "p5_info_sem_chaves": "Archivo resultados_estatisticos.json cargado, pero sin las claves estándar de especificación o modelos. Verifique el esquema esperado en dados/deploy/resultados_estatisticos.json.",
         "p5_subtitulo_lit": "### Comparación de los Principales Hallazgos con la Literatura Científica",
         "p5_caption_lit": "Síntesis estructurada entre referentes internacionales y brasileños (concentración en Top 5%, regresión a la media, predicción y calibración de ingreso incidente, ensayos clínicos pivote, seguimiento clínico y restricción fiscal) y los resultados de la cohorte SUS Nexus.",
-        "p5_info_lit_1": "**Cómo leer (Concentración y Persistencia):** sin Atención Primaria registrada, la alta complejidad cardiovascular del SUS (SIA+SIH) concentra el **64,6%** del gasto en el Top 5% (vs. ~55% en Wammes et al., 2018), con menor persistencia bienal (**7,2%** vs. 24% a 48%), pues los picos hospitalarios agudos regresan a la media.",
-        "p5_info_lit_2": "**Cómo leer (Farmacoeconomía vs. Ensayos Pivote):** valores **por debajo de 1,0** (a la izquierda de la línea discontinua) indican asociación con menor riesgo; cuando el IC 95% cruza **1,0**, el resultado es **no concluyente**. **Sacubitril/Valsartán (I50)** y **Atorvastatina (I20-I25)** convergen con PARADIGM-HF y CTT; **Clopidogrel (I20-I25)** suma el efecto del fármaco y la vinculación ambulatoria (vs. CURE). En **Dapagliflozina (1,33; IC 0,80 a 2,19; p = 0,27) no indica aumento de riesgo**: a diferencia del efecto agregado del CEAF (**OR = 0,51**), el protocolo de 2022-2023 restringió su uso a diabéticos (0 de 49.193 sin DM2), dejando una muestra reducida en IC+DM2 (4.223 pacientes; 131 eventos) y posterior expansión a 118,5 mil usuarios en 2024-2025 en el grupo control.",
+        "p5_info_lit_1": (
+            "**Cómo leer (Concentración y Persistencia):**\n"
+            "- **Mayor concentración en la cima:** en la alta complejidad del SUS (SIA+SIH sin Atención Primaria), el Top 5% concentra el **64,6%** del gasto (vs. ~55% en Wammes et al., 2018).\n"
+            "- **Menor persistencia bienal:** solo el **7,2%** sigue en el Top 5% (vs. 24% a 48% en literatura), pues los picos agudos hospitalarios regresan a la media."
+        ),
+        "p5_info_lit_2": (
+            "**Cómo leer (Farmacoeconomía vs. Ensayos Pivote):**\n"
+            "- **Regla visual:** valores **menores a 1,0** (a la izquierda de la línea discontinua) indican menor riesgo observado; cuando el IC 95% cruza **1,0**, el resultado es **no concluyente**.\n"
+            "- **Convergencia clínica:** **Sacubitril/Valsartán (I50)** y **Atorvastatina (I20-I25)** convergen directamente con PARADIGM-HF y CTT.\n"
+            "- **Efecto combinado:** **Clopidogrel (I20-I25)** une la protección del fármaco a la vinculación ambulatoria continua (vs. CURE).\n"
+            "- **Por qué Dapagliflozina (1,33; IC 0,80 a 2,19; p = 0,27) es no concluyente:** a diferencia del CEAF agregado (**OR = 0,51**), en 2022-2023 el protocolo restringió su uso a diabéticos (0/49.193 sin DM2), dejando muestra pequeña en IC+DM2 (4.223 pacientes; 131 eventos) y expansión posterior a 118,5 mil usuarios en 2024-2025 en el grupo control."
+        ),
         "p5_exp_spec": "Detalle Técnico: Especificación y Validación ({n})",
         "p5_cap_spec": "Pruebas formales de especificación empírica: Park Modificado, Pregibon, validación 70/30 (AUC-ROC = discriminación; Brier = precisión probabilística) y balance SMD entre grupos (IPTW/ATO).",
         "p5_exp_m1_m2": "Detalle Técnico: Logit y Modelo en Dos Partes ({n})",
@@ -2600,7 +2731,20 @@ TEXTOS: dict[str, dict[str, str]] = {
         "met_p3_md": "- **Pilar 1 (Regresión Logística de Trayectorias y Riesgo):** Logit Multinomial para comparar las cuatro trayectorias económicas y Logit Binario con validación fuera de muestra (`70/30`), evaluado por `AUC-ROC`, Puntaje de Brier y calibración por deciles.\n- **Pilar 2 (Modelo en Dos Partes para Gastos):** combina Logit (probabilidad de gasto mayor que cero) y GLM Gamma/log (intensidad del gasto entre quienes tuvieron costo positivo), tratando el exceso de ceros y la fuerte asimetría de costos en salud.\n- **Pilar 3 (Estratificación Clínica y *Overlap Weights*):** evaluación separada dentro de los subgrupos de Enfermedad Isquémica (`I20-I25`) e Insuficiencia Cardíaca (`I50`), usando ponderación *Overlap Weights* (ATO) para equilibrar características basales observadas. Todos los hallazgos representan **asociación observacional**, sin carácter experimental.",
         "lim_expander_titulo": "Limitaciones Estructurales de los Datos (SIH/SIA y Nexus)",
         "lim_intro": "La lectura de los resultados debe considerar las siguientes fronteras estructurales de los sistemas administrativos del SUS (`SIH` y `SIA`) y de la construcción del recorte Nexus:",
-        "lim_info_uf": "**Nota sobre heterogeneidad estatal (27 UFs):** el tamaño muestral varía de forma importante entre estados (los estados menos poblados tienen menor número de pacientes observados y mayor variabilidad estadística). Además, existen diferencias operativas estatales de registro y facturación entre autorizaciones ambulatorias (`SIA/APAC`) e internaciones hospitalarias (`SIH`), lo que exige cautela al comparar tasas brutas entre estados.",
+        "lim_info_uf": (
+            "**Nota sobre heterogeneidad estatal (27 UFs):**\n"
+            "- **Tamaño muestral desigual:** estados menos poblados tienen menor número de pacientes observados y mayor variabilidad estadística.\n"
+            "- **Prácticas de facturación SIA/SIH:** existen diferencias operativas estatales entre autorizaciones ambulatorias (`SIA/APAC`) e internaciones (`SIH`), lo que exige cautela al comparar tasas brutas entre estados."
+        ),
+        "dl_subtitulo": "Documentos Oficiales para Descarga (PDF)",
+        "dl_artigo_titulo": "Artículo Científico Completo (Entregable A)",
+        "dl_artigo_desc": "Estudio completo conforme a las guías RECORD/STROBE e ISPOR (16 páginas), con modelado econométrico, sensibilidades S1 a S6 y referencias verificadas.",
+        "dl_artigo_btn": "Descargar Artículo Científico (PDF)",
+        "dl_artigo_indisp": "Archivo PDF del artículo no encontrado en docs/.",
+        "dl_poster_titulo": "Póster Científico A0 (Entregable A)",
+        "dl_poster_desc": "Síntesis visual vectorial en formato A0 vertical (841 x 1.189 mm) con pregunta PECOT en colores, 4 KPIs, 3 gráficos y QR Code del tablero.",
+        "dl_poster_btn": "Descargar Póster Científico A0 (PDF)",
+        "dl_poster_indisp": "Archivo PDF del póster no encontrado en reports/poster/.",
         "glos_expander_titulo": "Glosario Buscable de Términos, Siglas y Variables",
         "glos_label_busca": "Buscar en el glosario",
         "glos_placeholder_busca": "Escriba una sigla, indicador o variable...",

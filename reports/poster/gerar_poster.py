@@ -2,7 +2,7 @@
 
 Dimensoes fisicas: 841 mm x 1189 mm (33.11 in x 46.81 in).
 Exporta PDF vetorial e PNG em 220 DPI, com auditoria programatica de caracteres
-(<= 3.000 corpo; <= 3.350 corpo + titulos), checagem de termos e verificacao de
+(<= 3.280 corpo; <= 3.460 corpo + titulos, abaixo de 3.500), checagem de termos e verificacao de
 ausencia de sobreposicao ou vazamento de bordas.
 """
 
@@ -46,26 +46,32 @@ PECOT_COLORS = {
     "T": "#6D28D9",  # roxo
 }
 
+MSG_RUNS = [
+    ("Entre 460.627 adultos no SUS, 92,83% deixam o Top 5% no biênio seguinte (queda média de R$ 19,8 mil para R$ 949; mediana R$ 10), e novos casos geram 59,70% do gasto futuro. O ", TEXT_DARK, "normal"),
+    ("Componente Especializado da Assistência Farmacêutica (CEAF)", NAVY, "bold"),
+    (" associou-se a menor risco (OR = 0,51; IC 95%: 0,47 a 0,57), guiando a redução de custos.", TEXT_DARK, "normal"),
+]
+
 S2_QUESTION_RUNS = [
     ("Em ", TEXT_DARK, "normal"),
     ("(P)", PECOT_COLORS["P"], "bold"),
     (" adultos do SUS com doenças cardiometabólicas, como ", TEXT_DARK, "normal"),
     ("(E)", PECOT_COLORS["E"], "bold"),
-    (" o acesso prévio à farmácia de alto custo (CEAF) e ao cuidado ambulatorial, ", TEXT_DARK, "normal"),
+    (" o acesso prévio ao CEAF e ao cuidado ambulatorial, ", TEXT_DARK, "normal"),
     ("(C)", PECOT_COLORS["C"], "bold"),
-    (" frente a quem não teve esse cuidado, associam-se ", TEXT_DARK, "normal"),
+    (" comparado a quem não teve esse cuidado, associam-se ", TEXT_DARK, "normal"),
     ("(O)", PECOT_COLORS["O"], "bold"),
-    (" à entrada no Top 5% de gasto cardiovascular, ao custo total e ao óbito hospitalar ", TEXT_DARK, "normal"),
+    (" à entrada nos 5% maiores gastos, ao custo total e ao óbito hospitalar ", TEXT_DARK, "normal"),
     ("(T)", PECOT_COLORS["T"], "bold"),
     (" nos dois anos seguintes?", TEXT_DARK, "normal"),
 ]
 
 S2_BULLETS = [
-    ("P", "460.627 adultos ativos (2022-23), vivos no fim de 2023."),
-    ("E", "CEAF prévio, UPA >= 3x e cardiologista."),
-    ("C", "Com vs. sem cuidado prévio e 4 trajetórias."),
-    ("O", "Entrada no Top 5%, gasto total e óbito hospitalar."),
-    ("T", "Base (2022-23) vs. seguimento (2024-25)."),
+    ("P", "460.627 adultos ativos (2022-23), vivos ao fim de 2023."),
+    ("E", "CEAF prévio, três ou mais idas à UPA e cardiologista."),
+    ("C", "Com versus sem cuidado prévio e quatro trajetórias."),
+    ("O", "Entrada nos 5% maiores gastos, custo total e óbito."),
+    ("T", "Linha de base (2022-23) vs. seguimento (2024-25)."),
 ]
 S2_FOOTER = "Detalhamento completo no Dashboard."
 
@@ -73,17 +79,17 @@ S3_BULLETS = [
     (
         ROYAL,
         "Base Nexus:",
-        "460.627 adultos (Oliveira et al., 2026), internações deduplicadas, recorte por data de entrada e zero vazamento.",
+        "460.627 adultos no SUS (Oliveira et al., 2026), internações deduplicadas e zero vazamento.",
     ),
     (
         TEAL,
         "Modelos validados:",
-        "Predição 70/30 (AUC = 0,71 [0,7059], Brier = 0,045; risco sobe 13x por decis, 0,91% a 11,91%), modelo em duas partes e escore de propensão.",
+        "Predição 70/30 (AUC = 0,71 [0,7059], Brier = 0,045; risco sobe 13x por decis, 0,91% a 11,91%), modelo em duas partes e propensão.",
     ),
     (
         CORAL,
         "Limites:",
-        "Apenas óbito hospitalar (sem SIM), sem Atenção Básica, diagnóstico secundário ausente e 40,2% em SP.",
+        "Apenas óbito hospitalar (sem mortalidade geral), sem Atenção Básica, diagnóstico secundário ausente e 40,2% em SP.",
     ),
 ]
 
@@ -96,16 +102,13 @@ def _runs_to_plain_text(runs: list[tuple[str, ...]]) -> str:
 SECTIONS = {
     "msg": (
         "Mensagem principal",
-        "Na coorte Nexus (n = 460.627), 92,83% saem do Top 5% no biênio seguinte, com queda do "
-        "gasto médio de R$ 19,8 mil para R$ 949 (mediana R$ 10). Novos entrantes somam 59,70% do "
-        "gasto futuro (R$ 550,4M). CEAF prévio associou-se a menor entrada no Top 5% "
-        "(OR = 0,51; IC 95%: 0,47 a 0,57)."
+        _runs_to_plain_text(MSG_RUNS),
     ),
     "s1": (
         "1. Contexto",
-        "Sob teto fiscal (EC 95/2016 e LC 200/2023), o SUS busca eficiência cardiovascular. "
-        "Auditar só o Top 5% atual ignora novos entrantes. Avaliamos a transitoriedade do alto "
-        "custo e associações do CEAF na doença isquêmica e insuficiência cardíaca."
+        "Sob restrição fiscal no SUS, auditar só quem já gastou ignora novos casos evitáveis. "
+        "Estes dados longitudinais orientam a prevenção e redução de custos na doença isquêmica "
+        "e insuficiência cardíaca, com foco na farmácia de alto custo (CEAF).",
     ),
     "s2": (
         "2. Pergunta de pesquisa",
@@ -121,34 +124,33 @@ SECTIONS = {
     ),
     "s4": (
         "4. Resultados",
-        "Em 2024-25, o gasto cardiovascular somou R$ 921,9M (82,18% hospitalar; média R$ 2.001). "
-        "Dos 23.032 no Top 5% inicial, 92,83% saíram (média caiu de R$ 19,8 mil a R$ 949; "
-        "mediana R$ 10); 21.380 novos entrantes somaram R$ 550,4M (59,70%). CEAF prévio teve "
-        "OR = 0,51 (IC 95%: 0,47 a 0,57; 27 UFs: OR = 0,55; IC 95%: 0,52 a 0,59). Cenários "
-        "simulados (5% a 20% menos entrantes) estimam economia de R$ 26,7M a R$ 106,9M "
-        "(R$ 53,5M para 10%)."
+        "Em 2024-25, o gasto cardiovascular somou R$ 921,9 milhões (82,18% hospitalar; média R$ 2.001). "
+        "Dos 23.032 no Top 5% inicial, 92,83% saíram (média caiu de R$ 19,8 mil para R$ 949; mediana R$ 10); "
+        "21.380 novos casos somaram R$ 550,4 milhões (59,70%). CEAF prévio teve OR = 0,51 (todos os estados: "
+        "OR = 0,55). Esses dados projetam redução de R$ 26,7 milhões a R$ 106,9 milhões em dois anos "
+        "(R$ 53,5 milhões com 10% menos casos).",
     ),
     "s5": (
         "5. Retrato da afecção",
-        "Em I20-I25 (n = 93.580), Clopidogrel teve OR = 0,23 (IC 95%: 0,20 a 0,26) no Top 5%, "
-        "OR = 0,40 (0,33 a 0,49) no óbito e -R$ 1.974; Atorvastatina obteve OR = 0,88 (0,79 a 0,98). "
-        "Em I50 (n = 53.416), Sacubitril/Valsartana teve OR = 0,80 (0,71 a 0,89) e -26,1% no gasto "
-        "hospitalar. SP lidera o bruto (R$ 310M), mas é 19º/pac (R$ 1.675; 29,6% CEAF), ante SC "
-        "(R$ 3.183; 5,7%) e CE (R$ 1.078; 25,4%)."
+        "Na doença isquêmica (93.580 pacientes), Clopidogrel associou-se a menor risco no Top 5% (OR = 0,23), "
+        "óbito (OR = 0,40) e gasto (-R$ 1.974); Atorvastatina obteve OR = 0,88. Na insuficiência cardíaca "
+        "(53.416 pacientes), Sacubitril/Valsartana teve OR = 0,80 e -26,1% no gasto hospitalar. SP lidera o "
+        "volume bruto (R$ 310 milhões), mas é 19º por paciente (R$ 1.675; 29,6% CEAF), frente a SC "
+        "(R$ 3.183; 5,7%) e CE (R$ 1.078; 25,4%).",
     ),
     "s6": (
         "6. Discussão e limitações",
-        "Ante Wammes et al. (2018: 24% a 48% persistência com APS) e Finkelstein et al. (2020), "
-        "a alta complexidade eleva saídas do Top 5% a 92,83% (91,99% a 93,95% nas sensibilidades), "
-        "voltando ao baixo custo (R$ 949). Achados convergem com ensaios (PARADIGM-HF, CTT, CURE). "
-        "Limites: estudo observacional, sem APS/SIM, compra centralizada sem preço e 40,2% SP."
+        "Ante Wammes et al. (2018: 24% a 48% de persistência com atenção primária) e Finkelstein et al. (2020), "
+        "a alta complexidade eleva saídas do Top 5% a 92,83% (91,99% a 93,95% nas sensibilidades), voltando "
+        "ao baixo custo (R$ 949). Achados convergem com ensaios clínicos. Limites: estudo observacional, sem "
+        "atenção básica/SIM, compra centralizada sem preço e 40,2% em SP.",
     ),
     "s7": (
         "7. Conclusão",
-        "A metodologia Nexus acompanha o mesmo paciente anonimamente entre internações e farmácia "
-        "no SUS sob LGPD, revelando novos casos graves ocultos em bases isoladas. Busca ativa por "
-        "risco preditivo e acesso ágil ao CEAF, respeitando a autonomia médica, têm potencial para "
-        "evitar internações e óbitos."
+        "A metodologia Nexus acompanha o mesmo paciente anonimamente entre hospital e farmácia sob LGPD, "
+        "revelando novos casos graves ocultos em bases isoladas. Esses dados apoiam a redução de custos ao "
+        "orientar busca ativa preditiva e acesso ágil ao CEAF, respeitando a autonomia médica, para evitar "
+        "internações e óbitos.",
     ),
 }
 
@@ -209,15 +211,15 @@ def auditar_texto() -> tuple[int, int, int]:
     for pat in FORBIDDEN_PATTERNS:
         assert not re.search(pat, joined, flags=re.IGNORECASE), f"Termo proibido detectado: {pat}"
 
-    assert body_chars <= 3000, f"Texto do corpo excedeu 3.000 chars: {body_chars}"
-    assert total_chars <= 3350, f"Texto total (corpo + titulos) excedeu 3.350 chars: {total_chars}"
+    assert body_chars <= 3280, f"Texto do corpo excedeu 3.280 chars: {body_chars}"
+    assert total_chars <= 3460, f"Texto total (corpo + titulos) excedeu 3.460 chars: {total_chars}"
 
     print("=== AUDITORIA DE CARACTERES DO POSTER ===")
     for k, (title, body) in SECTIONS.items():
         print(f"  [{k}] {title}: {len(title)} titulo + {len(body)} corpo = {len(title) + len(body)}")
-    print(f"Soma corpo (Mensagem principal + Secoes 1 a 7): {body_chars} / 3.000 chars (OK)")
+    print(f"Soma corpo (Mensagem principal + Secoes 1 a 7): {body_chars} / 3.280 chars (OK)")
     print(f"Soma titulos: {title_chars} chars")
-    print(f"Soma corpo + titulos: {total_chars} / 3.350 chars (teto oficial 3.500) (OK)")
+    print(f"Soma corpo + titulos: {total_chars} / 3.460 chars (teto oficial 3.500) (OK)")
     return body_chars, title_chars, total_chars
 
 
@@ -1037,16 +1039,16 @@ def build_poster() -> None:
         color=SKY, fontsize=42.0, fontweight="bold", fontfamily="Arial",
         ha="center", va="center", parse_math=False, zorder=5,
     )
-    msg_title, msg_body = SECTIONS["msg"]
+    msg_title, _ = SECTIONS["msg"]
     ax.text(
         mx + 2.05, my + 0.34, msg_title,
         color=NAVY, fontsize=27.0, fontweight="bold", fontfamily="Arial",
         ha="left", va="top", parse_math=False, zorder=5,
     )
     msg_texts, msg_bot, _ = draw_justified_runs(
-        ax, mx + 2.05, my + 0.96, mw - 2.55,
-        [(msg_body, TEXT_DARK, "normal")],
-        fontsize=24.0, linespacing=1.30, default_color=TEXT_DARK,
+        ax, mx + 2.05, my + 0.94, mw - 2.55,
+        MSG_RUNS,
+        fontsize=21.2, linespacing=1.24, default_color=TEXT_DARK,
     )
     for t_obj in msg_texts:
         assert_text_inside_box(ax, t_obj, mx, my, mx + mw, my + mh, "Mensagem principal", pad=0.10)
@@ -1064,7 +1066,7 @@ def build_poster() -> None:
 
     b1, _ = draw_card(
         ax, x1, r1_y, col_w, r1_h, "1", "Contexto",
-        SECTIONS["s1"][1], body_fontsize=24.0, linespacing=1.32,
+        SECTIONS["s1"][1], body_fontsize=22.5, linespacing=1.30,
     )
 
     # Quadro 2: Pergunta colorida PECOT + 5 bullets sucintos justificados
@@ -1073,7 +1075,7 @@ def build_poster() -> None:
     q2_w = col_w - 2 * q2_pad_x
     q2_drawn, q2_bot, _ = draw_justified_runs(
         ax, x2 + q2_pad_x, r1_y + 1.44, q2_w, S2_QUESTION_RUNS,
-        fontsize=19.8, linespacing=1.24, default_color=TEXT_DARK,
+        fontsize=19.2, linespacing=1.22, default_color=TEXT_DARK,
     )
     cur_y = q2_bot + 0.14
     bullet_indent = 0.28
@@ -1082,19 +1084,19 @@ def build_poster() -> None:
         b_runs = [(f"{key}: ", b_col, "bold"), (desc, TEXT_DARK, "normal")]
         b_drawn, b_end, b_base = draw_justified_runs(
             ax, x2 + q2_pad_x + bullet_indent, cur_y, q2_w - bullet_indent, b_runs,
-            fontsize=18.8, linespacing=1.22, default_color=TEXT_DARK,
+            fontsize=18.2, linespacing=1.20, default_color=TEXT_DARK,
         )
         dot_t = ax.text(
             x2 + q2_pad_x, b_base, "•",
-            color=b_col, fontsize=20.5, fontweight="bold", fontfamily="Arial",
+            color=b_col, fontsize=20.0, fontweight="bold", fontfamily="Arial",
             ha="left", va="baseline", parse_math=False, zorder=5,
         )
         q2_drawn.extend(b_drawn)
         q2_drawn.append(dot_t)
-        cur_y = b_end + 0.08
+        cur_y = b_end + 0.07
     f_drawn, b2, _ = draw_justified_runs(
         ax, x2 + q2_pad_x, cur_y + 0.02, q2_w, [(S2_FOOTER, SLATE, "bold")],
-        fontsize=17.8, linespacing=1.20, default_color=SLATE,
+        fontsize=17.4, linespacing=1.20, default_color=SLATE,
     )
     q2_drawn.extend(f_drawn)
     for t_obj in q2_drawn:
@@ -1105,23 +1107,23 @@ def build_poster() -> None:
     q3_pad_x = 0.42
     q3_w = col_w - 2 * q3_pad_x
     q3_drawn = []
-    cur_y3 = r1_y + 1.46
+    cur_y3 = r1_y + 1.44
     b3 = cur_y3
     for b_col, b_title, b_desc in S3_BULLETS:
         b_runs = [(f"{b_title} ", NAVY, "bold"), (b_desc, TEXT_DARK, "normal")]
         b_drawn, b_end, b_base = draw_justified_runs(
             ax, x3 + q3_pad_x + bullet_indent, cur_y3, q3_w - bullet_indent, b_runs,
-            fontsize=21.2, linespacing=1.28, default_color=TEXT_DARK,
+            fontsize=20.2, linespacing=1.25, default_color=TEXT_DARK,
         )
         dot_t = ax.text(
             x3 + q3_pad_x, b_base, "•",
-            color=b_col, fontsize=22.5, fontweight="bold", fontfamily="Arial",
+            color=b_col, fontsize=22.0, fontweight="bold", fontfamily="Arial",
             ha="left", va="baseline", parse_math=False, zorder=5,
         )
         q3_drawn.extend(b_drawn)
         q3_drawn.append(dot_t)
         b3 = b_end
-        cur_y3 = b_end + 0.22
+        cur_y3 = b_end + 0.18
     for t_obj in q3_drawn:
         assert_text_inside_box(ax, t_obj, x3, r1_y + 1.30, x3 + col_w, r1_y + r1_h - 0.10, "3. Dados, métodos e limitações", pad=0.08)
 
@@ -1133,7 +1135,7 @@ def build_poster() -> None:
     r2_y, r2_h = 14.80, 20.85
     b4, _ = draw_card(
         ax, 1.00, r2_y, 31.11, r2_h, "4", "Resultados",
-        SECTIONS["s4"][1], body_fontsize=23.5, linespacing=1.28, max_body_bottom=17.90,
+        SECTIONS["s4"][1], body_fontsize=21.8, linespacing=1.24, max_body_bottom=17.90,
     )
     print(f"Row 2 text bottom: s4={b4:.2f} (limit 17.90)")
 
@@ -1147,9 +1149,9 @@ def build_poster() -> None:
     # 5. FILEIRA 3: SECOES 5, 6 E 7 (y = 36.00 a 40.95, h = 4.95)
     # =========================================================================
     r3_y, r3_h = 36.00, 4.95
-    b5, _ = draw_card(ax, x1, r3_y, col_w, r3_h, "5", "Retrato da afecção", SECTIONS["s5"][1], body_fontsize=22.0, linespacing=1.28)
-    b6, _ = draw_card(ax, x2, r3_y, col_w, r3_h, "6", "Discussão e limitações", SECTIONS["s6"][1], body_fontsize=22.5, linespacing=1.28)
-    b7, _ = draw_card(ax, x3, r3_y, col_w, r3_h, "7", "Conclusão", SECTIONS["s7"][1], body_fontsize=23.0, linespacing=1.30)
+    b5, _ = draw_card(ax, x1, r3_y, col_w, r3_h, "5", "Retrato da afecção", SECTIONS["s5"][1], body_fontsize=20.2, linespacing=1.24)
+    b6, _ = draw_card(ax, x2, r3_y, col_w, r3_h, "6", "Discussão e limitações", SECTIONS["s6"][1], body_fontsize=20.8, linespacing=1.25)
+    b7, _ = draw_card(ax, x3, r3_y, col_w, r3_h, "7", "Conclusão", SECTIONS["s7"][1], body_fontsize=21.2, linespacing=1.26)
     print(f"Row 3 bottoms: s5={b5:.2f}, s6={b6:.2f}, s7={b7:.2f} (limit {r3_y + r3_h:.2f})")
 
     # =========================================================================

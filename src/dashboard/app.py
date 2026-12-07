@@ -21,6 +21,9 @@ _REPO_ROOT = _CURRENT_DIR.parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+ARTIGO_PDF_PATH = _REPO_ROOT / "docs" / "entrega_a_evidencia_picot.pdf"
+POSTER_PDF_PATH = _REPO_ROOT / "reports" / "poster" / "poster_studyathon_2026_time03.pdf"
+
 from src.dashboard.i18n import (  # noqa: E402
     BULLETS_PECOT_I18N,
     DIMENSOES_GLOSSARIO_I18N,
@@ -664,7 +667,10 @@ def _construir_css_tema_claro() -> str:
         }
         button[kind="primary"],
         button[data-testid="stBaseButton-primary"],
-        button[data-testid="baseButton-primary"] {
+        button[data-testid="baseButton-primary"],
+        [data-testid="stDownloadButton"] button[kind="primary"],
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"],
+        [data-testid="stDownloadButton"] button[data-testid="baseButton-primary"] {
             background-color: #2563EB !important;
             color: #FFFFFF !important;
             border: 1px solid #1D4ED8 !important;
@@ -674,12 +680,25 @@ def _construir_css_tema_claro() -> str:
         button[data-testid="stBaseButton-primary"] p,
         button[data-testid="stBaseButton-primary"] span,
         button[data-testid="baseButton-primary"] p,
-        button[data-testid="baseButton-primary"] span {
+        button[data-testid="baseButton-primary"] span,
+        [data-testid="stDownloadButton"] button[kind="primary"] p,
+        [data-testid="stDownloadButton"] button[kind="primary"] span,
+        [data-testid="stDownloadButton"] button[kind="primary"] svg,
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"] p,
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"] span,
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-primary"] svg,
+        [data-testid="stDownloadButton"] button[data-testid="baseButton-primary"] p,
+        [data-testid="stDownloadButton"] button[data-testid="baseButton-primary"] span,
+        [data-testid="stDownloadButton"] button[data-testid="baseButton-primary"] svg {
             color: #FFFFFF !important;
+            fill: #FFFFFF !important;
         }
         button[kind="secondary"],
         button[data-testid="stBaseButton-secondary"],
         [data-testid="baseButton-secondary"],
+        [data-testid="stDownloadButton"] button[kind="secondary"],
+        [data-testid="stDownloadButton"] button[data-testid="stBaseButton-secondary"],
+        [data-testid="stDownloadButton"] button[data-testid="baseButton-secondary"],
         [data-testid="stPopover"] button {
             background-color: #FFFFFF !important;
             color: #0F172A !important;
@@ -2992,6 +3011,58 @@ def _renderizar_contexto_pecot(
         _conteudo()
 
 
+@st.cache_data(show_spinner=False)
+def _carregar_bytes_pdf(caminho_str: str) -> bytes | None:
+    """Le os bytes de um arquivo PDF local para disponibilizacao via st.download_button."""
+    caminho = Path(caminho_str)
+    if not caminho.is_file():
+        return None
+    return caminho.read_bytes()
+
+
+def _renderizar_downloads_documentos(idioma: str = IDIOMA_PADRAO) -> None:
+    """Renderiza os cartoes de download do artigo cientifico e do poster A0 em PDF."""
+    lang = normalizar_idioma(idioma)
+    st.subheader(t("dl_subtitulo", lang))
+    col_art, col_pos = st.columns(2)
+
+    with col_art:
+        with st.container(border=True):
+            st.markdown(f"**{t('dl_artigo_titulo', lang)}**")
+            st.caption(t("dl_artigo_desc", lang))
+            artigo_bytes = _carregar_bytes_pdf(str(ARTIGO_PDF_PATH))
+            if artigo_bytes is not None:
+                st.download_button(
+                    label=t("dl_artigo_btn", lang),
+                    data=artigo_bytes,
+                    file_name="Studyathon_2026_Time03_Artigo_Cientifico.pdf",
+                    mime="application/pdf",
+                    type="primary",
+                    use_container_width=True,
+                    key="dl_pdf_artigo",
+                )
+            else:
+                st.info(t("dl_artigo_indisp", lang))
+
+    with col_pos:
+        with st.container(border=True):
+            st.markdown(f"**{t('dl_poster_titulo', lang)}**")
+            st.caption(t("dl_poster_desc", lang))
+            poster_bytes = _carregar_bytes_pdf(str(POSTER_PDF_PATH))
+            if poster_bytes is not None:
+                st.download_button(
+                    label=t("dl_poster_btn", lang),
+                    data=poster_bytes,
+                    file_name="Studyathon_2026_Time03_Poster_A0.pdf",
+                    mime="application/pdf",
+                    type="primary",
+                    use_container_width=True,
+                    key="dl_pdf_poster",
+                )
+            else:
+                st.info(t("dl_poster_indisp", lang))
+
+
 def main() -> None:
     """Renderiza o fluxo narrativo unico do Dashboard Study-a-thon 2026."""
     st.session_state.setdefault("idioma_ativo", IDIOMA_PADRAO)
@@ -3180,6 +3251,7 @@ def main() -> None:
             _renderizar_bloco_econometrico(resultados, modo_escuro=modo_escuro, idioma=idioma)
         elif chave_ativa == "metodologia":
             st.caption(t("caption_escopo_documental_fixo", idioma))
+            _renderizar_downloads_documentos(idioma=idioma)
             _renderizar_contexto_pecot(modo_escuro=modo_escuro, usar_expander=False, idioma=idioma)
             _renderizar_conclusao_nexus(idioma=idioma)
             _renderizar_metodologia_geral(dicionario, expanded=True, idioma=idioma)
@@ -3637,6 +3709,7 @@ def main() -> None:
     # =========================================================================
     elif chave_ativa == "metodologia":
         st.caption(t("p6_caption_escopo", idioma))
+        _renderizar_downloads_documentos(idioma=idioma)
         _renderizar_contexto_pecot(modo_escuro=modo_escuro, usar_expander=False, idioma=idioma)
         _renderizar_conclusao_nexus(idioma=idioma)
         _renderizar_metodologia_geral(dicionario, expanded=True, idioma=idioma)
