@@ -1427,18 +1427,28 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
                 x=[1.327, 0.226, 0.879, 0.826, 0.797],
                 y=categorias,
                 orientation="h",
-                marker_color="#3B82F6",
+                marker_color=[
+                    "rgba(148, 163, 184, 0.45)",
+                    "#3B82F6",
+                    "#3B82F6",
+                    "#3B82F6",
+                    "#3B82F6",
+                ],
+                marker_line=dict(
+                    color=["#CBD5E1", "#3B82F6", "#3B82F6", "#3B82F6", "#3B82F6"],
+                    width=1.5,
+                ),
                 text=[
-                    "1,33 (n.s., fase inicial)",
-                    "0,23 (fármaco + cuidado)",
-                    "0,88",
-                    "0,83",
-                    "0,80",
+                    "1,33 (inconclusivo; IC 0,80 a 2,19)",
+                    "0,23 (IC 0,20 a 0,26)",
+                    "0,88 (IC 0,79 a 0,98)",
+                    "0,83 (IC 0,72 a 0,95)",
+                    "0,80 (IC 0,71 a 0,89)",
                 ],
                 textposition="outside",
                 cliponaxis=False,
                 customdata=[
-                    "Subgrupo I50 + DM2 em 2022-23 (sinal não significativo, n limitado)",
+                    "Subgrupo I50 + DM2 em 2022-23 (IC 95%: 0,80 a 2,19; p = 0,27, inconclusivo; 131 eventos; 0/49.193 sem DM2 no PCDT 22-23)",
                     "Subgrupo I20-I25 (Razão de Chances OR = 0,2259 para Top 5%; associação combinada ao seguimento)",
                     "Subgrupo I20-I25 (OR = 0,8792 para Top 5%; OR óbito CV = 0,8517)",
                     "Subgrupo I50 (OR = 0,8256 para óbito cardiovascular intra-hospitalar)",
@@ -1463,12 +1473,12 @@ def construir_grafico_benchmark_farmaco() -> go.Figure:
         line_dash="dash",
         line_color="#C0392B",
         annotation_text="Nulidade (1,0)",
-        annotation_position="bottom right",
+        annotation_position="top right",
         annotation_font=dict(size=11, color="#F8FAFC"),
         annotation_bgcolor="rgba(15, 23, 42, 0.88)",
     )
     fig.update_xaxes(
-        range=[0, 1.90],
+        range=[0, 2.35],
         title_text="Razão de Risco / Chance (HR, RR ou OR)",
         showgrid=True,
         gridcolor="rgba(148,163,184,0.18)",
@@ -2495,12 +2505,27 @@ def _renderizar_bloco_econometrico(resultados: dict[str, Any] | None, modo_escur
             aplicar_tema_plotly(construir_grafico_benchmark_farmaco(), modo_escuro),
             use_container_width=True,
         )
-    st.info(
-        "**Leitura comparativa na prática:** sem Atenção Primária registrada, a alta complexidade cardiovascular "
-        "do SUS (SIA+SIH) apresenta concentração ainda mais intensa no Top 5% (64,6% vs. ~55% em Wammes et al.) e "
-        "menor persistência bienal (7,2% vs. 24% a 48%), enquanto as associações protetoras de Sacubitril/Valsartana "
-        "(I50), Clopidogrel e Atorvastatina (I20-I25) acompanham a direção dos ensaios clínicos pivô."
-    )
+    col_exp_1, col_exp_2 = st.columns(2)
+    with col_exp_1:
+        st.info(
+            "**Como ler (Concentração e Persistência):** sem Atenção Primária registrada, "
+            "a alta complexidade cardiovascular do SUS (SIA+SIH) concentra **64,6%** do gasto "
+            "no Top 5% (vs. ~55% em Wammes et al., 2018), com menor persistência bienal "
+            "(**7,2%** vs. 24% a 48%), pois picos agudos hospitalares tendem a regredir à média."
+        )
+    with col_exp_2:
+        st.info(
+            "**Como ler (Farmacoeconomia vs. Ensaios Pivô):** valores **abaixo de 1,0** "
+            "(à esquerda da linha tracejada) indicam associação com menor risco; quando o IC 95% "
+            "cruza **1,0**, o resultado é **inconclusivo**. **Sacubitril/Valsartana (I50)** e "
+            "**Atorvastatina (I20-I25)** convergem com os ensaios PARADIGM-HF e CTT; "
+            "**Clopidogrel (I20-I25)** soma efeito do fármaco e vínculo ambulatorial (vs. CURE). "
+            "Já a **Dapagliflozina (1,33; IC 0,80 a 2,19; p = 0,27) não indica aumento de risco**: "
+            "diferente do efeito agregado do CEAF (**OR = 0,51**), o PCDT de 2022-2023 restringiu "
+            "o uso a diabéticos (0 de 49.193 sem DM2), restando amostra pequena em IC+DM2 "
+            "(4.223 pacientes; 131 eventos) e posterior expansão para 118,5 mil usuários em "
+            "2024-2025 no grupo controle."
+        )
     st.dataframe(construir_tabela_comparacao_literatura(), use_container_width=True, hide_index=True)
 
     df_m1_m2 = df_mod[df_mod["Modelo / Subgrupo"].str.startswith(("Modelo 1", "Modelo 2"))]
