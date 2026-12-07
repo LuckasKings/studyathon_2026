@@ -6,6 +6,8 @@ Le exclusivamente os artefatos agregados leves em dados/deploy/ via DuckDB/Parqu
 
 from __future__ import annotations
 
+import html
+import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -174,6 +176,90 @@ def construir_html_bullets_pecot(
         for letra, rotulo, texto in itens
     )
     return f'<ul style="list-style: none; padding-left: 0; margin: 0.25rem 0 0 0;">{linhas}</ul>'
+
+
+def construir_html_box_destaques(
+    texto_md: str,
+    modo_escuro: bool = True,
+) -> str:
+    """Renderiza caixas explicativas abaixo dos graficos com marcadores em HTML deterministico."""
+    if modo_escuro:
+        bg = "rgba(30, 58, 138, 0.24)"
+        border = "rgba(96, 165, 250, 0.35)"
+        accent = "#3B82F6"
+        title_color = "#93C5FD"
+        text_color = "#E2E8F0"
+        strong_color = "#F8FAFC"
+        code_bg = "rgba(15, 23, 42, 0.55)"
+    else:
+        bg = "#EFF6FF"
+        border = "#BFDBFE"
+        accent = "#2563EB"
+        title_color = "#1E3A8A"
+        text_color = "#1E293B"
+        strong_color = "#0F172A"
+        code_bg = "#DBEAFE"
+
+    def _fmt_inline(raw: str) -> str:
+        s = html.escape(raw, quote=True)
+        s = re.sub(
+            r"\*\*(.+?)\*\*",
+            rf'<strong style="color: {strong_color}; font-weight: 700;">\1</strong>',
+            s,
+        )
+        s = re.sub(
+            r"`([^`]+)`",
+            rf'<code style="background: {code_bg}; color: {strong_color}; padding: 0.08rem 0.32rem; border-radius: 4px; font-size: 0.86em;">\1</code>',
+            s,
+        )
+        return s
+
+    linhas = [ln.strip() for ln in str(texto_md).splitlines() if ln.strip()]
+    titulo_linhas: list[str] = []
+    itens: list[str] = []
+    for ln in linhas:
+        if ln.startswith(("- ", "* ")):
+            itens.append(ln[2:].strip())
+        elif not itens:
+            if ln.startswith("**") and ln.endswith("**") and ln.count("**") == 2:
+                titulo_linhas.append(ln[2:-2].strip())
+            else:
+                titulo_linhas.append(ln)
+        else:
+            itens.append(ln)
+
+    partes: list[str] = []
+    if titulo_linhas:
+        titulo_html = " ".join(html.escape(t_ln, quote=True) for t_ln in titulo_linhas)
+        partes.append(
+            f'<div style="font-weight: 700; font-size: 0.96rem; color: {title_color}; '
+            f'margin-bottom: 0.55rem; line-height: 1.35;">{titulo_html}</div>'
+        )
+
+    if itens:
+        lis = []
+        for idx, item in enumerate(itens):
+            mb = "0" if idx == len(itens) - 1 else "0.42rem"
+            lis.append(
+                f'<li style="margin-bottom: {mb}; line-height: 1.48; font-size: 0.93rem; '
+                f'color: {text_color};">{_fmt_inline(item)}</li>'
+            )
+        partes.append(
+            f'<ul style="list-style-type: disc; margin: 0; padding-left: 1.25rem; '
+            f'color: {text_color};">{"".join(lis)}</ul>'
+        )
+
+    return (
+        f'<div class="studyathon-box-destaques" style="background: {bg}; '
+        f'border: 1px solid {border}; border-left: 4px solid {accent}; '
+        f'border-radius: 10px; padding: 0.9rem 1.15rem; margin: 0.35rem 0 0.85rem 0;">'
+        f'{"".join(partes)}</div>'
+    )
+
+
+def _renderizar_box_destaques(texto_md: str, modo_escuro: bool = True) -> None:
+    """Exibe caixa explicativa em formato de topicos estilizada para o tema ativo."""
+    st.markdown(construir_html_box_destaques(texto_md, modo_escuro=modo_escuro), unsafe_allow_html=True)
 
 
 NOMES_CURTOS_TRAJ = NOMES_CURTOS_TRAJ_I18N[IDIOMA_PADRAO]
@@ -470,6 +556,9 @@ def _construir_css_tema_claro() -> str:
         .stAlertContainer svg {
             fill: currentColor !important;
             color: inherit !important;
+        }
+        .studyathon-box-destaques li::marker {
+            color: #2563EB;
         }
         [data-testid="stExpander"],
         [data-testid="stExpander"] details,
@@ -2801,9 +2890,9 @@ def _renderizar_bloco_econometrico(
         )
     col_exp_1, col_exp_2 = st.columns(2)
     with col_exp_1:
-        st.info(t("p5_info_lit_1", lang))
+        _renderizar_box_destaques(t("p5_info_lit_1", lang), modo_escuro=modo_escuro)
     with col_exp_2:
-        st.info(t("p5_info_lit_2", lang))
+        _renderizar_box_destaques(t("p5_info_lit_2", lang), modo_escuro=modo_escuro)
     st.dataframe(construir_tabela_comparacao_literatura(idioma=lang), use_container_width=True, hide_index=True)
 
     col_mod = df_mod.columns[0]
@@ -2924,6 +3013,7 @@ def _renderizar_limitacoes_estruturais(
     dicionario: dict[str, Any],
     expanded: bool = True,
     idioma: str = IDIOMA_PADRAO,
+    modo_escuro: bool = True,
 ) -> None:
     """Exibe limitacoes estruturais dos sistemas SIH/SIA e do recorte Nexus."""
     lang = normalizar_idioma(idioma)
@@ -2935,7 +3025,7 @@ def _renderizar_limitacoes_estruturais(
         )
         for item in itens:
             st.markdown(f"- {item}")
-        st.info(t("lim_info_uf", lang))
+        _renderizar_box_destaques(t("lim_info_uf", lang), modo_escuro=modo_escuro)
 
 
 def _renderizar_glossario_pesquisavel(
@@ -3255,7 +3345,7 @@ def main() -> None:
             _renderizar_contexto_pecot(modo_escuro=modo_escuro, usar_expander=False, idioma=idioma)
             _renderizar_conclusao_nexus(idioma=idioma)
             _renderizar_metodologia_geral(dicionario, expanded=True, idioma=idioma)
-            _renderizar_limitacoes_estruturais(dicionario, expanded=True, idioma=idioma)
+            _renderizar_limitacoes_estruturais(dicionario, expanded=True, idioma=idioma, modo_escuro=modo_escuro)
             _renderizar_glossario_pesquisavel(df_glossario, expanded=True, idioma=idioma)
         _renderizar_navegacao_inferior(idx_pagina, idioma=idioma)
         return
@@ -3467,7 +3557,7 @@ def main() -> None:
                 aplicar_tema_plotly(construir_grafico_composicao_sih_sia(df_traj, idioma=idioma), modo_escuro),
                 use_container_width=True,
             )
-        st.info(t("info_pareto_composicao", idioma))
+        _renderizar_box_destaques(t("info_pareto_composicao", idioma), modo_escuro=modo_escuro)
 
     # =========================================================================
     # PAGINA 2: TRAJETORIA DOS PACIENTES
@@ -3489,7 +3579,7 @@ def main() -> None:
                 use_container_width=True,
             )
 
-        st.info(
+        _renderizar_box_destaques(
             t(
                 "p2_info_trajetorias",
                 idioma,
@@ -3500,7 +3590,8 @@ def main() -> None:
                 med=fmt_brl(med_trans_out, 0, idioma=idioma),
                 gmedia=fmt_brl(g_media_geral, 0, idioma=idioma),
                 pct_inc=fmt_pct(pct_gasto_inc_vivo, 1, idioma=idioma),
-            )
+            ),
+            modo_escuro=modo_escuro,
         )
 
         if not df_traj.empty:
@@ -3545,7 +3636,7 @@ def main() -> None:
                 aplicar_tema_plotly(construir_grafico_equidade_ceaf(df_dim, eixo_sel, idioma=idioma), modo_escuro),
                 use_container_width=True,
             )
-        st.info(t("p2_info_anual", idioma))
+        _renderizar_box_destaques(t("p2_info_anual", idioma), modo_escuro=modo_escuro)
 
     # =========================================================================
     # PAGINA 3: ANALISE GEOGRAFICA (UFS)
@@ -3558,7 +3649,7 @@ def main() -> None:
             aplicar_tema_plotly(construir_grafico_proporcionalidade_uf(df_uf_prop, idioma=idioma), modo_escuro),
             use_container_width=True,
         )
-        st.info(t("p3_info", idioma))
+        _renderizar_box_destaques(t("p3_info", idioma), modo_escuro=modo_escuro)
 
     # =========================================================================
     # PAGINA 4: SIMULADOR FINANCEIRO
@@ -3652,7 +3743,7 @@ def main() -> None:
                 help=t("p4_kpi4_help", idioma),
             )
 
-        st.info(
+        _renderizar_box_destaques(
             t(
                 "p4_info_economia",
                 idioma,
@@ -3660,7 +3751,8 @@ def main() -> None:
                 alvo=fmt_int(sim["n_elegiveis_alvo"], idioma=idioma),
                 custo_mes=fmt_brl(float(custo_mensal), 2, idioma=idioma),
                 eq=fmt_brl(sim["custo_mensal_equilibrio"], 2, idioma=idioma),
-            )
+            ),
+            modo_escuro=modo_escuro,
         )
 
         st.plotly_chart(
@@ -3713,7 +3805,7 @@ def main() -> None:
         _renderizar_contexto_pecot(modo_escuro=modo_escuro, usar_expander=False, idioma=idioma)
         _renderizar_conclusao_nexus(idioma=idioma)
         _renderizar_metodologia_geral(dicionario, expanded=True, idioma=idioma)
-        _renderizar_limitacoes_estruturais(dicionario, expanded=True, idioma=idioma)
+        _renderizar_limitacoes_estruturais(dicionario, expanded=True, idioma=idioma, modo_escuro=modo_escuro)
         _renderizar_glossario_pesquisavel(df_glossario, expanded=True, idioma=idioma)
 
     _renderizar_navegacao_inferior(idx_pagina, idioma=idioma)
