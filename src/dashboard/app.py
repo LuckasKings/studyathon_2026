@@ -25,6 +25,8 @@ if str(_REPO_ROOT) not in sys.path:
 
 ARTIGO_PDF_PATH = _REPO_ROOT / "docs" / "entrega_a_evidencia_picot.pdf"
 POSTER_PDF_PATH = _REPO_ROOT / "reports" / "poster" / "poster_studyathon_2026_time03.pdf"
+ARTIGO_PREVIEW_PATH = _CURRENT_DIR / "assets" / "artigo_pagina1_preview.png"
+POSTER_PREVIEW_PATH = _CURRENT_DIR / "assets" / "poster_preview.png"
 
 from src.dashboard.i18n import (  # noqa: E402
     BULLETS_PECOT_I18N,
@@ -998,6 +1000,11 @@ def _construir_css_navegacao(modo_escuro: bool) -> str:
         cursor: not-allowed !important;
         transform: none !important;
         box-shadow: none !important;
+    }}
+    [data-testid="stMainBlockContainer"] [data-testid="stImage"] img {{
+        border-radius: 8px !important;
+        border: 1px solid {("#334155" if modo_escuro else "#CBD5E1")} !important;
+        box-shadow: {("0 6px 18px rgba(2, 6, 23, 0.45)" if modo_escuro else "0 6px 18px rgba(15, 23, 42, 0.12)")} !important;
     }}
     </style>
     """
@@ -3110,47 +3117,76 @@ def _carregar_bytes_pdf(caminho_str: str) -> bytes | None:
     return caminho.read_bytes()
 
 
+@st.cache_data(show_spinner=False)
+def _carregar_bytes_imagem(caminho_str: str) -> bytes | None:
+    """Le os bytes de uma miniatura PNG local para exibicao nas caixas de download."""
+    caminho = Path(caminho_str)
+    if not caminho.is_file():
+        return None
+    return caminho.read_bytes()
+
+
 def _renderizar_downloads_documentos(idioma: str = IDIOMA_PADRAO) -> None:
-    """Renderiza os cartoes de download do artigo cientifico e do poster A0 em PDF."""
+    """Renderiza os cartoes de download do artigo cientifico e do poster A0 com previa visual."""
     lang = normalizar_idioma(idioma)
     st.subheader(t("dl_subtitulo", lang))
     col_art, col_pos = st.columns(2)
 
     with col_art:
         with st.container(border=True):
-            st.markdown(f"**{t('dl_artigo_titulo', lang)}**")
-            st.caption(t("dl_artigo_desc", lang))
-            artigo_bytes = _carregar_bytes_pdf(str(ARTIGO_PDF_PATH))
-            if artigo_bytes is not None:
-                st.download_button(
-                    label=t("dl_artigo_btn", lang),
-                    data=artigo_bytes,
-                    file_name="Studyathon_2026_Time03_Artigo_Cientifico.pdf",
-                    mime="application/pdf",
-                    type="primary",
-                    use_container_width=True,
-                    key="dl_pdf_artigo",
-                )
-            else:
-                st.info(t("dl_artigo_indisp", lang))
+            c_img, c_info = st.columns([1.0, 1.35], vertical_alignment="center")
+            with c_img:
+                art_preview = _carregar_bytes_imagem(str(ARTIGO_PREVIEW_PATH))
+                if art_preview is not None:
+                    st.image(
+                        art_preview,
+                        caption=t("dl_artigo_preview_cap", lang),
+                        use_container_width=True,
+                    )
+            with c_info:
+                st.markdown(f"**{t('dl_artigo_titulo', lang)}**")
+                st.caption(t("dl_artigo_desc", lang))
+                artigo_bytes = _carregar_bytes_pdf(str(ARTIGO_PDF_PATH))
+                if artigo_bytes is not None:
+                    st.download_button(
+                        label=t("dl_artigo_btn", lang),
+                        data=artigo_bytes,
+                        file_name="Studyathon_2026_Time03_Artigo_Cientifico.pdf",
+                        mime="application/pdf",
+                        type="primary",
+                        use_container_width=True,
+                        key="dl_pdf_artigo",
+                    )
+                else:
+                    st.info(t("dl_artigo_indisp", lang))
 
     with col_pos:
         with st.container(border=True):
-            st.markdown(f"**{t('dl_poster_titulo', lang)}**")
-            st.caption(t("dl_poster_desc", lang))
-            poster_bytes = _carregar_bytes_pdf(str(POSTER_PDF_PATH))
-            if poster_bytes is not None:
-                st.download_button(
-                    label=t("dl_poster_btn", lang),
-                    data=poster_bytes,
-                    file_name="Studyathon_2026_Time03_Poster_A0.pdf",
-                    mime="application/pdf",
-                    type="primary",
-                    use_container_width=True,
-                    key="dl_pdf_poster",
-                )
-            else:
-                st.info(t("dl_poster_indisp", lang))
+            c_img, c_info = st.columns([1.0, 1.35], vertical_alignment="center")
+            with c_img:
+                pos_preview = _carregar_bytes_imagem(str(POSTER_PREVIEW_PATH))
+                if pos_preview is not None:
+                    st.image(
+                        pos_preview,
+                        caption=t("dl_poster_preview_cap", lang),
+                        use_container_width=True,
+                    )
+            with c_info:
+                st.markdown(f"**{t('dl_poster_titulo', lang)}**")
+                st.caption(t("dl_poster_desc", lang))
+                poster_bytes = _carregar_bytes_pdf(str(POSTER_PDF_PATH))
+                if poster_bytes is not None:
+                    st.download_button(
+                        label=t("dl_poster_btn", lang),
+                        data=poster_bytes,
+                        file_name="Studyathon_2026_Time03_Poster_A0.pdf",
+                        mime="application/pdf",
+                        type="primary",
+                        use_container_width=True,
+                        key="dl_pdf_poster",
+                    )
+                else:
+                    st.info(t("dl_poster_indisp", lang))
 
 
 def main() -> None:
