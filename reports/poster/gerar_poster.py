@@ -575,24 +575,28 @@ def draw_kpi_strip(ax, y_top: float, y_bot: float) -> None:
             "Deixam o Top 5%",
             "Gasto médio cai de R$ 19,8 mil para R$ 949 (mediana R$ 10)",
             ROYAL,
+            38.0,
         ),
         (
             "59,7%",
             "Do gasto vem de novos casos",
             "R$ 550,4M em 21.380 novos entrantes (79,8% com UTI)",
             CORAL,
+            38.0,
         ),
         (
             "OR 0,51",
-            "Terapia prévia no CEAF",
-            "IC 95%: 0,47 a 0,57; associada a menor entrada crítica",
+            "49% menor chance no Top 5% (CEAF)",
+            "Logit multivariado (IC 95%: 0,47 a 0,57); menor risco associado com terapia prévia",
             TEAL,
+            38.0,
         ),
         (
-            "R$ 53,5M",
-            "Economia potencial simulada",
-            "Cenário simulado com 10% menos novos entrantes no Top 5%",
+            "R$ 26,7M a 106,9M",
+            "Economia potencial simulada (2 anos)",
+            "Cenários de 5% a 20% menos novos Top 5% (central: R$ 53,5M em 10%)",
             NAVY,
+            30.5,
         ),
     ]
 
@@ -602,7 +606,7 @@ def draw_kpi_strip(ax, y_top: float, y_bot: float) -> None:
     kpi_w = (total_w - 3 * gap) / 4.0
     kpi_h = y_bot - y_top
 
-    for idx, (big_num, kpi_title, kpi_sub, accent) in enumerate(kpis):
+    for idx, (big_num, kpi_title, kpi_sub, accent, num_fs) in enumerate(kpis):
         kx = x_start + idx * (kpi_w + gap)
         ax.add_patch(FancyBboxPatch(
             (kx, y_top), kpi_w, kpi_h,
@@ -614,24 +618,25 @@ def draw_kpi_strip(ax, y_top: float, y_bot: float) -> None:
             facecolor=accent, edgecolor="none", zorder=4,
         ))
 
+        y_num = y_top + (0.44 if num_fs < 35.0 else 0.36)
         t_num = ax.text(
-            kx + 0.34, y_top + 0.36, big_num,
-            color=accent, fontsize=38.0, fontweight="bold", fontfamily="Arial",
+            kx + 0.34, y_num, big_num,
+            color=accent, fontsize=num_fs, fontweight="bold", fontfamily="Arial",
             ha="left", va="top", parse_math=False, zorder=5,
         )
         assert_text_inside_box(ax, t_num, kx, y_top, kx + kpi_w, y_bot, f"KPI num {idx+1}", pad=0.05)
 
         t_tit = ax.text(
             kx + 0.34, y_top + 1.24, kpi_title,
-            color=NAVY, fontsize=18.5, fontweight="bold", fontfamily="Arial",
+            color=NAVY, fontsize=17.5, fontweight="bold", fontfamily="Arial",
             ha="left", va="top", parse_math=False, zorder=5,
         )
         assert_text_inside_box(ax, t_tit, kx, y_top, kx + kpi_w, y_bot, f"KPI title {idx+1}", pad=0.05)
 
-        sub_wrap = wrap_by_width(ax, kpi_sub, kpi_w - 0.68, fontsize=16.0)
+        sub_wrap = wrap_by_width(ax, kpi_sub, kpi_w - 0.68, fontsize=15.0)
         t_sub = ax.text(
-            kx + 0.34, y_top + 1.76, sub_wrap,
-            color=TEXT_MUTED, fontsize=16.0, fontfamily="Arial",
+            kx + 0.34, y_top + 1.74, sub_wrap,
+            color=TEXT_MUTED, fontsize=15.0, fontfamily="Arial",
             ha="left", va="top", linespacing=1.24, parse_math=False, zorder=5,
         )
         assert_text_inside_box(ax, t_sub, kx, y_top, kx + kpi_w, y_bot, f"KPI sub {idx+1}", pad=0.05)
@@ -832,7 +837,7 @@ def draw_figure_2(fig, ax, W: float, H: float, dy: float = 0.0) -> None:
         ("Sacubitril/Valsartana (I50, ATO)", 0.7968, 0.7144, 0.8888, "0,80 (0,71 a 0,89)", CORAL),
     ]
 
-    plot_top, plot_bot = 22.35 + dy, 26.85 + dy
+    plot_top, plot_bot = 22.15 + dy, 26.25 + dy
     y_vals = [4, 3, 2, 1, 0]
 
     ax2 = add_poster_axes(fig, 21.45, plot_top, 28.35, plot_bot, W, H)
@@ -880,15 +885,29 @@ def draw_figure_2(fig, ax, W: float, H: float, dy: float = 0.0) -> None:
         assert_text_inside_box(ax, t_l, bx0, by0, 21.35, by1, f"Fig 2 label {idx}", pad=0.04)
         assert_text_inside_box(ax, t_r, 28.45, by0, bx1, by1, f"Fig 2 value {idx}", pad=0.04)
 
-    assert_axes_texts_inside(fig, ax2, 21.25, 22.20 + dy, 28.50, 27.45 + dy, "Fig 2")
+    assert_axes_texts_inside(fig, ax2, 21.25, 22.00 + dy, 28.50, 26.75 + dy, "Fig 2")
 
-    t_foot = ax.text(
-        bx0 + 0.30, 27.62 + dy,
-        "Óbito CV (ATO): Clopidogrel OR = 0,40 (IC 95%: 0,33 a 0,49); Sacubitril/Valsartana OR = 0,83 (IC 95%: 0,72 a 0,95).",
-        color=SLATE, fontsize=14.0, fontfamily="Arial",
-        ha="left", va="bottom", parse_math=False, zorder=5,
+    # Box de interpretacao da Figura 2 (combinando estilo do callout da Figura 1)
+    call_x0, call_y0, call_x1, call_y1 = bx0 + 0.25, 26.78 + dy, bx1 - 0.25, 27.72 + dy
+    ax.add_patch(FancyBboxPatch(
+        (call_x0, call_y0), call_x1 - call_x0, call_y1 - call_y0,
+        boxstyle="round,pad=0.0,rounding_size=0.12",
+        facecolor=SKY_LIGHT, edgecolor=ROYAL, linewidth=1.4, zorder=4,
+    ))
+    t_interp_1 = ax.text(
+        (call_x0 + call_x1) / 2.0, 27.04 + dy,
+        "Interpretação (Logit ajustado e Overlap Weights ATO): OR < 1,0 indica menor chance no Top 5% (OR 0,51 = 49% menor chance).",
+        color=NAVY, fontsize=13.6, fontweight="bold", fontfamily="Arial",
+        ha="center", va="center", parse_math=False, zorder=5,
     )
-    assert_text_inside_box(ax, t_foot, bx0, by0, bx1, by1, "Fig 2 footer", pad=0.05)
+    t_interp_2 = ax.text(
+        (call_x0 + call_x1) / 2.0, 27.46 + dy,
+        "Óbito CV (ATO): Clopidogrel OR = 0,40 (IC 95%: 0,33 a 0,49) e Sacubitril/Valsartana OR = 0,83 (0,72 a 0,95); associação observacional.",
+        color=TEXT_DARK, fontsize=13.2, fontfamily="Arial",
+        ha="center", va="center", parse_math=False, zorder=5,
+    )
+    assert_text_inside_box(ax, t_interp_1, call_x0, call_y0, call_x1, call_y1, "Fig 2 callout L1", pad=0.04)
+    assert_text_inside_box(ax, t_interp_2, call_x0, call_y0, call_x1, call_y1, "Fig 2 callout L2", pad=0.04)
 
 
 def draw_figure_3(fig, ax, W: float, H: float, dy: float = 0.0) -> None:
