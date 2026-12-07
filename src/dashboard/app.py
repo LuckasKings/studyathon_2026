@@ -3052,7 +3052,7 @@ def _renderizar_contexto_pecot(modo_escuro: bool = True, usar_expander: bool = F
 def main() -> None:
     """Renderiza o fluxo narrativo unico do Dashboard Study-a-thon 2026."""
     st.set_page_config(
-        page_title="Study-a-thon 2026 | Super-Utilizadores Cardiovasculares no SUS",
+        page_title="Study-a-thon 2026 | O Ponto Cego do Orçamento Cardíaco no SUS",
         layout="wide",
     )
 
@@ -3149,7 +3149,7 @@ def main() -> None:
             st.dataframe(df_pop, use_container_width=True, hide_index=True, height=280)
 
     # --- Cabecalho Clinico Compacto + Seletor Principal no Topo ---
-    st.title("Super-Utilizadores Cardiovasculares no SUS: Persistência, Regressão à Média e Lacuna Terapêutica")
+    st.title("O Ponto Cego do Orçamento Cardíaco no SUS: Estamos Acompanhando os Pacientes Certos?")
 
     col_sel1, col_sel2 = st.columns([3, 1.5])
     with col_sel1:

@@ -995,8 +995,8 @@ def build_poster() -> None:
     )
 
     titulo = (
-        "Dinâmica Longitudinal de Super-Utilizadores Cardiovasculares e "
-        "Lacuna Farmacoterapêutica no SUS: Coorte Nexus (2022-2025)"
+        "O Ponto Cego do Orçamento Cardíaco no SUS: "
+        "Estamos Acompanhando os Pacientes Certos?"
     )
     titulo_wrap = wrap_by_width(ax, titulo, W - 2.20, fontsize=41.0, fontweight="bold")
     ax.text(

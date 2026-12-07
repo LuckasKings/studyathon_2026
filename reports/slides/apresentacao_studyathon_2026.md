@@ -7,7 +7,7 @@
 
 ## Slide 1: Título, Problema Clínico e Equipe Humana
 
-**Título:** Dinâmica Longitudinal de Super-Utilizadores Cardiovasculares e Lacuna Farmacoterapêutica no SUS: Evidências de Mundo Real da Coorte Nexus (2022 a 2025)
+**Título:** O Ponto Cego do Orçamento Cardíaco no SUS: Estamos Acompanhando os Pacientes Certos?
 
 **O Problema Prático do SUS (Contexto Fiscal e Hipóteses):**
 - Sob pressão orçamentária iniciada pela Emenda Constitucional (EC) n. 95/2016 (Teto de Gastos; Castro et al., 2019; Funcia, 2019; Massuda et al., 2018) e mantida sob regras da Lei Complementar (LC) n. 200/2023 (Novo Arcabouço Fiscal), doenças cardiovasculares lideram morbimortalidade e custos de média e alta complexidade no Sistema Único de Saúde (SUS).

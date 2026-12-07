@@ -1,6 +1,6 @@
 # Study-a-thon 2026 (Time 03 Coração Gaudério)
 
-**Dinâmica longitudinal dos super-utilizadores cardiovasculares no SUS (2022 a 2025): regressão à média, entrada incidente e sinal preventivo do cuidado ambulatorial especializado**
+**O Ponto Cego do Orçamento Cardíaco no SUS: Estamos Acompanhando os Pacientes Certos?**
 
 Repositório oficial das entregas de código, análises estatísticas, figuras científicas, pôster, artigo e dashboard interativo desenvolvidos pelo **Time 03 Coração Gaudério** para a 1ª edição do **Study-a-thon 2026**.
 

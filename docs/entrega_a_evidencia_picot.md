@@ -1,6 +1,6 @@
-# Entrega A: Evidência Científica (Artigo PECOT) - Dinâmica Longitudinal de Super-Utilizadores Cardiovasculares e Lacuna Farmacoterapêutica no SUS
+# O Ponto Cego do Orçamento Cardíaco no SUS: Estamos Acompanhando os Pacientes Certos?
 
-**Projeto:** Study-a-thon 2026 (Time 03 Coração Gaudério)
+**Entrega:** Entrega A: Evidência Científica (Artigo PECOT) | **Projeto:** Study-a-thon 2026 (Time 03 Coração Gaudério)
 **Autores / Equipe:** Lucas Leonardo Ciaramella Reis, Ulisses Ricalde Dornelles da Silva, Tales Ricalde Dornelles da Silva
 **Fonte de dados:** Recorte Nexus Cardiometabólico (Precision Data / Departamento de Informática do Sistema Único de Saúde [DATASUS], 2022 a 2025), construído a partir do pareamento determinístico de Oliveira et al. (2026)
 **Conformidade metodológica:** Diretrizes *REporting of studies Conducted using Observational Routinely-collected health Data* (RECORD), extensão do *Strengthening the Reporting of Observational Studies in Epidemiology* (STROBE), e boas práticas da *International Society for Pharmacoeconomics and Outcomes Research* (ISPOR)
