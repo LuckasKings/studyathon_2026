@@ -391,10 +391,9 @@ def aplicar_tema_plotly(fig: go.Figure, tema_escuro: bool) -> go.Figure:
     return fig
 
 
-def _aplicar_css_tema_claro() -> None:
-    """Injeta CSS limpo para leitura em modo claro mantendo o config base escuro."""
-    st.markdown(
-        """
+def _construir_css_tema_claro() -> str:
+    """Retorna o bloco CSS completo para o modo claro compativel com Streamlit 1.68+."""
+    return """
         <style>
         .stApp {
             background-color: #F8FAFC;
@@ -403,6 +402,11 @@ def _aplicar_css_tema_claro() -> None:
         [data-testid="stHeader"] {
             background-color: rgba(248, 250, 252, 0.95);
             color: #0F172A;
+        }
+        [data-testid="stHeader"] button,
+        [data-testid="stHeader"] svg {
+            color: #0F172A !important;
+            fill: #0F172A !important;
         }
         [data-testid="stSidebar"] {
             background-color: #F1F5F9;
@@ -418,6 +422,9 @@ def _aplicar_css_tema_claro() -> None:
         [data-testid="stCaptionContainer"],
         [data-testid="stCaptionContainer"] p {
             color: #475569 !important;
+        }
+        hr {
+            border-color: #CBD5E1 !important;
         }
         [data-testid="stMetric"],
         [data-testid="stVerticalBlockBorderWrapper"] {
@@ -456,19 +463,76 @@ def _aplicar_css_tema_claro() -> None:
             color: #1E3A8A !important;
         }
         [data-testid="stAlert"] {
-            background-color: #EFF6FF;
-            border: 1px solid #BFDBFE;
-            color: #0F172A;
+            background-color: transparent !important;
+            border: none !important;
+        }
+        [data-testid="stAlertContainer"],
+        .stAlertContainer,
+        [data-testid="stAlert"] > div {
+            background-color: #EFF6FF !important;
+            border: 1px solid #93C5FD !important;
+            border-radius: 0.5rem !important;
+            color: #0F172A !important;
+        }
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+            background-color: #EFF6FF !important;
+            border-color: #93C5FD !important;
+            color: #0F172A !important;
+        }
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {
+            background-color: #FFFBEB !important;
+            border-color: #FCD34D !important;
+            color: #78350F !important;
+        }
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
+            background-color: #ECFDF5 !important;
+            border-color: #6EE7B7 !important;
+            color: #065F46 !important;
+        }
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
+            background-color: #FEF2F2 !important;
+            border-color: #FCA5A5 !important;
+            color: #991B1B !important;
+        }
+        [data-testid="stAlertContainer"] p,
+        [data-testid="stAlertContainer"] li,
+        [data-testid="stAlertContainer"] span,
+        [data-testid="stAlertContainer"] strong,
+        [data-testid="stAlertContainer"] div,
+        [data-testid="stAlertContainer"] a,
+        [data-testid="stAlertContainer"] code,
+        .stAlertContainer p,
+        .stAlertContainer li,
+        .stAlertContainer span,
+        .stAlertContainer strong,
+        .stAlertContainer div,
+        .stAlertContainer a,
+        .stAlertContainer code {
+            color: inherit !important;
+        }
+        [data-testid="stAlertContainer"] svg,
+        .stAlertContainer svg {
+            fill: currentColor !important;
+            color: inherit !important;
+        }
+        [data-testid="stExpander"],
+        [data-testid="stExpander"] details,
+        [data-testid="stExpander"] summary,
+        [data-testid="stExpanderDetails"] {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
         }
         [data-testid="stExpander"] {
-            background-color: #FFFFFF;
-            border: 1px solid #CBD5E1;
+            border: 1px solid #CBD5E1 !important;
             border-radius: 0.5rem;
-            color: #0F172A;
         }
         [data-testid="stExpander"] summary,
         [data-testid="stExpander"] summary p {
             color: #0F172A !important;
+        }
+        [data-testid="stExpander"] svg {
+            fill: #334155 !important;
+            color: #334155 !important;
         }
         [role="tablist"] {
             border-bottom: 1px solid #CBD5E1;
@@ -480,84 +544,170 @@ def _aplicar_css_tema_claro() -> None:
             color: #1D4ED8 !important;
             border-bottom-color: #2563EB !important;
         }
-        [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
-        [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+        [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]),
+        [data-testid="stSelectbox"] div:has(> input),
+        [data-testid="stTextInputRootElement"],
         [data-baseweb="select"] > div,
-        [data-baseweb="select"] > div > div,
-        [data-baseweb="input"] > div,
-        [data-baseweb="input"] > div > div {
+        [data-baseweb="input"] > div {
             background-color: #FFFFFF !important;
             border-color: #94A3B8 !important;
             color: #0F172A !important;
         }
+        [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"])[data-focus-within],
+        [data-testid="stSelectbox"] div:has(> input)[data-focus-within],
+        [data-testid="stTextInputRootElement"]:focus-within,
+        [data-testid="stTextInputRootElement"][data-focus-within] {
+            border-color: #2563EB !important;
+            box-shadow: 0 0 0 1px #2563EB !important;
+        }
+        [data-testid="stMultiSelectTagsContainer"],
+        [data-testid="stMultiSelect"] input,
+        [data-testid="stSelectbox"] input,
+        [data-testid="stTextInputField"],
+        [data-baseweb="select"] input,
+        [data-baseweb="input"] input {
+            background-color: transparent !important;
+            color: #0F172A !important;
+            -webkit-text-fill-color: #0F172A !important;
+            caret-color: #0F172A !important;
+        }
+        [data-testid="stMultiSelect"] input::placeholder,
+        [data-testid="stSelectbox"] input::placeholder,
+        [data-testid="stTextInputField"]::placeholder,
+        input::placeholder {
+            color: #64748B !important;
+            -webkit-text-fill-color: #64748B !important;
+            opacity: 1 !important;
+        }
+        [data-testid="stMultiSelect"] button:not([aria-label^="Remove"]),
+        [data-testid="stSelectbox"] button,
+        [data-testid="stTextInputClearButton"] {
+            background-color: transparent !important;
+            color: #334155 !important;
+            border: none !important;
+        }
+        [data-testid="stMultiSelect"] button:not([aria-label^="Remove"]) svg,
+        [data-testid="stSelectbox"] button svg,
+        [data-testid="stTextInputClearButton"] svg,
+        [data-testid="stSelectboxIcon"] svg,
+        [data-testid="stTextInputIcon"] svg,
         [data-baseweb="select"] svg {
             color: #334155 !important;
             fill: #334155 !important;
         }
-        [data-baseweb="select"] span,
-        [data-baseweb="select"] input,
-        [data-baseweb="input"] input,
-        input {
-            color: #0F172A !important;
-            caret-color: #0F172A !important;
+        [data-testid="stMultiSelect"] [data-tag],
+        [data-baseweb="tag"] {
+            background-color: #2563EB !important;
+            color: #FFFFFF !important;
+            border: none !important;
         }
-        input::placeholder {
-            color: #64748B !important;
-            opacity: 1 !important;
+        [data-testid="stMultiSelect"] [data-tag] span,
+        [data-testid="stMultiSelect"] [data-tag] button,
+        [data-testid="stMultiSelect"] [data-tag] svg,
+        [data-baseweb="tag"] span,
+        [data-baseweb="tag"] button,
+        [data-baseweb="tag"] svg {
+            color: #FFFFFF !important;
+            fill: #FFFFFF !important;
+            background-color: transparent !important;
         }
+        [data-testid="stMultiSelectDropdown"],
+        [data-testid="stSelectboxVirtualDropdown"],
+        [data-testid="stMultiSelectDropdown"] [role="listbox"],
+        [data-testid="stSelectboxVirtualDropdown"] [role="listbox"],
         [data-baseweb="popover"],
         [data-baseweb="popover"] > div,
         [data-baseweb="menu"],
-        ul[role="listbox"],
-        li[role="option"] {
+        ul[role="listbox"] {
             background-color: #FFFFFF !important;
             color: #0F172A !important;
             border-color: #CBD5E1 !important;
         }
+        [data-testid="stMultiSelectDropdown"],
+        [data-testid="stSelectboxVirtualDropdown"] {
+            border: 1px solid #CBD5E1 !important;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
+        }
+        [data-testid="stMultiSelectDropdown"] [role="option"],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"],
+        li[role="option"] {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+        }
+        [data-testid="stMultiSelectDropdown"] [role="option"]:hover,
+        [data-testid="stMultiSelectDropdown"] [role="option"][data-hovered],
+        [data-testid="stMultiSelectDropdown"] [role="option"][data-focused],
+        [data-testid="stMultiSelectDropdown"] [role="option"][aria-selected="true"],
+        [data-testid="stMultiSelectDropdown"] [role="option"]:hover [data-item-hl],
+        [data-testid="stMultiSelectDropdown"] [role="option"][data-hovered] [data-item-hl],
+        [data-testid="stMultiSelectDropdown"] [role="option"][data-focused] [data-item-hl],
+        [data-testid="stMultiSelectDropdown"] [role="option"][aria-selected="true"] [data-item-hl],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-hovered],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-focused],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover [data-item-hl],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-hovered] [data-item-hl],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-focused] [data-item-hl],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] [data-item-hl],
         li[role="option"]:hover,
         li[role="option"][aria-selected="true"] {
             background-color: #EFF6FF !important;
             color: #1D4ED8 !important;
         }
-        [data-baseweb="tag"] {
-            background-color: #2563EB !important;
-        }
-        [data-baseweb="tag"] span,
-        [data-baseweb="tag"] svg {
-            color: #FFFFFF !important;
-            fill: #FFFFFF !important;
-        }
+        [data-testid="stRadioOption"] > div > div:first-child,
         [data-baseweb="radio"] > div:first-child {
             background-color: #FFFFFF !important;
-            border-color: #64748B !important;
+            border: 1.5px solid #64748B !important;
         }
-        [data-baseweb="radio"] input:checked + div,
-        [data-baseweb="radio"] [aria-checked="true"],
-        [data-baseweb="radio"]:has(input:checked) > div:first-child {
-            border-color: #2563EB !important;
+        [data-testid="stRadioOption"] > div > div:first-child > div {
+            background-color: transparent !important;
         }
+        [data-testid="stRadioOption"][data-selected] > div > div:first-child,
+        [data-testid="stRadioOption"]:has(input:checked) > div > div:first-child,
         [data-baseweb="radio"]:has(input:checked) > div:first-child {
             background-color: #2563EB !important;
+            border-color: #2563EB !important;
         }
+        [data-testid="stRadioOption"][data-selected] > div > div:first-child > div,
+        [data-testid="stRadioOption"]:has(input:checked) > div > div:first-child > div,
         [data-baseweb="radio"]:has(input:checked) > div:first-child > div {
             background-color: #FFFFFF !important;
         }
+        [data-testid="stCheckbox"] label:has(input[role="switch"]) > div:first-of-type,
+        [data-testid="stCheckbox"] label > div:first-of-type:has(> div),
+        [data-baseweb="checkbox"]:has(> div:first-child > div) > div:first-child {
+            background-color: #CBD5E1 !important;
+            border: 1px solid #94A3B8 !important;
+        }
+        [data-testid="stCheckbox"] label[data-selected]:has(input[role="switch"]) > div:first-of-type,
+        [data-testid="stCheckbox"] label:has(input[role="switch"]:checked) > div:first-of-type,
+        [data-testid="stCheckbox"] label[data-selected] > div:first-of-type:has(> div),
+        [data-testid="stCheckbox"] label:has(input:checked) > div:first-of-type:has(> div),
+        [data-baseweb="checkbox"]:has(> div:first-child > div):has(input:checked) > div:first-child {
+            background-color: #2563EB !important;
+            border-color: #2563EB !important;
+        }
+        [data-testid="stCheckbox"] label:has(input[role="switch"]) > div:first-of-type > div,
+        [data-testid="stCheckbox"] label > div:first-of-type:has(> div) > div,
+        [data-baseweb="checkbox"]:has(> div:first-child > div) > div:first-child > div {
+            background-color: #FFFFFF !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25) !important;
+        }
+        [data-testid="stCheckbox"] label:not(:has(input[role="switch"])) > div:first-of-type,
         [data-testid="stCheckbox"] [data-baseweb="checkbox"] > span:first-child {
             background-color: #FFFFFF !important;
-            border-color: #64748B !important;
+            border: 1.5px solid #64748B !important;
         }
+        [data-testid="stCheckbox"] label[data-selected]:not(:has(input[role="switch"])) > div:first-of-type,
+        [data-testid="stCheckbox"] label:not(:has(input[role="switch"])):has(input:checked) > div:first-of-type,
         [data-testid="stCheckbox"] [data-baseweb="checkbox"]:has(input:checked) > span:first-child {
             background-color: #2563EB !important;
             border-color: #2563EB !important;
         }
-        [data-baseweb="checkbox"]:has(> div:first-child > div) > div:first-child {
-            background-color: #CBD5E1 !important;
-        }
-        [data-baseweb="checkbox"]:has(> div:first-child > div):has(input:checked) > div:first-child {
-            background-color: #2563EB !important;
-        }
-        [data-baseweb="checkbox"]:has(> div:first-child > div) > div:first-child > div {
-            background-color: #FFFFFF !important;
+        [data-testid="stCheckbox"] label:not(:has(input[role="switch"])) > div:first-of-type svg {
+            stroke: #FFFFFF !important;
+            color: #FFFFFF !important;
         }
         button[kind="primary"],
         button[data-testid="stBaseButton-primary"],
@@ -620,29 +770,33 @@ def _aplicar_css_tema_claro() -> None:
             fill: #475569 !important;
         }
         [data-testid="stTooltipContent"],
-        [data-testid="stTooltipContent"] > div,
-        [data-testid="stTooltipContent"] p,
-        [data-testid="stTooltipContent"] span,
-        [data-baseweb="tooltip"],
-        [data-baseweb="tooltip"] > div,
-        [data-baseweb="tooltip"] p,
-        [data-baseweb="tooltip"] span,
-        [role="tooltip"],
-        [role="tooltip"] * {
+        [data-baseweb="tooltip"] > div {
             background-color: #FFFFFF !important;
             color: #0F172A !important;
-            border-color: #CBD5E1 !important;
-        }
-        [data-testid="stTooltipContent"],
-        [data-baseweb="tooltip"] > div {
             border: 1px solid #CBD5E1 !important;
             border-radius: 8px !important;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
         }
+        [data-testid="stTooltipContent"] p,
+        [data-testid="stTooltipContent"] span,
+        [data-testid="stTooltipContent"] div,
+        [data-testid="stTooltipContent"] code,
+        [data-testid="stTooltipContent"] strong,
+        [data-baseweb="tooltip"] p,
+        [data-baseweb="tooltip"] span,
+        [data-baseweb="tooltip"] div,
+        [data-baseweb="tooltip"] code,
+        [data-baseweb="tooltip"] strong {
+            background-color: transparent !important;
+            color: #0F172A !important;
+        }
         </style>
-        """,
-        unsafe_allow_html=True,
-    )
+        """
+
+
+def _aplicar_css_tema_claro() -> None:
+    """Injeta CSS limpo para leitura em modo claro mantendo o config base escuro."""
+    st.markdown(_construir_css_tema_claro(), unsafe_allow_html=True)
 
 
 def obter_indice_pagina(chave: str) -> int:
